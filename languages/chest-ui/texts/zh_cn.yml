@@ -472,6 +472,18 @@ menus:
           - ''
           - <yellow>点击查看具体权限。
           - <aqua>Shift 点击批量切换整组。
+      content-op:
+        name: <white>{group}
+        lore:
+          - '<gray>状态：{state}'
+          - '<gray>已启用：<white>{enabled}</white>/<white>{total}'
+          - <gray>{description}
+          - ''
+          - <yellow>点击查看具体权限。
+          - <aqua>Shift 点击批量切换整组。
+          - ''
+          - '<dark_gray>配置分组：{config-id}'
+          - '<dark_gray>{config-range}'
       back:
         name: <yellow>返回
         lore: []
@@ -501,6 +513,16 @@ menus:
           - <gray>{description}
           - ''
           - <yellow>点击切换。
+      content-op:
+        name: <white>{flag}
+        lore:
+          - '<gray>状态：{state}'
+          - <gray>{description}
+          - ''
+          - <yellow>点击切换。
+          - ''
+          - '<dark_gray>配置项：{config-id}'
+          - '<dark_gray>{config-range}'
       back:
         name: <yellow>返回
         lore: []

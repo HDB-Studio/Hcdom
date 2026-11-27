@@ -13,6 +13,7 @@ import cn.lunadeer.dominion.api.dtos.flag.PriFlag;
 import cn.lunadeer.dominion.providers.DominionProvider;
 import cn.lunadeer.dominion.providers.GroupProvider;
 import cn.lunadeer.dominion.providers.MemberProvider;
+import cn.lunadeer.dominion.configuration.permission.PermissionSourceIndex;
 import cn.lunadeer.dominion.providers.TemplateProvider;
 import cn.lunadeer.dominion.utils.Notification;
 import cn.lunadeer.dominion.utils.chestui.ChestUiManager;
@@ -30,6 +31,7 @@ import org.bukkit.event.inventory.ClickType;
 
 import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.CompletableFuture;
@@ -204,12 +206,19 @@ final class BuiltinPermissionMenu extends AbstractBuiltinMenu {
     private void renderFlag(Player player, MenuViewBuilder view, MenuRoute route, DominionDTO dominion,
                             TemplateDTO template, int slot, Flag flag) {
         boolean state = flagState(route, dominion, template, flag);
-        Map<String, Object> values = Map.of(
-                "flag", flag.getDisplayName(),
-                "description", flag.getDescription(),
-                "state", TextRenderer.formatted(
-                        state ? config.text("common.enabled") : config.text("common.disabled")));
-        view.itemAt(slot, "content", "content", values, null,
+        boolean operator = player.isOp();
+        Map<String, Object> values = new HashMap<>();
+        values.put("flag", flag.getDisplayName());
+        values.put("description", flag.getDescription());
+        values.put("state", TextRenderer.formatted(
+                state ? config.text("common.enabled") : config.text("common.disabled")));
+        if (operator) {
+            values.put("config-id", flag.getFlagName());
+            values.put("config-range", PermissionSourceIndex.option(flag.getFlagName())
+                    .map(range -> "permissions.yml 第 " + range.display() + " 行")
+                    .orElse("permissions.yml（未找到定义）"));
+        }
+        view.itemAt(slot, "content", operator ? "content-op" : "content", values, null,
                 new ItemAppearance(flag.getMaterial(), 1, null, state, false),
                 click -> toggleFlag(player, route, dominion, template, flag, !state));
     }
@@ -227,14 +236,23 @@ final class BuiltinPermissionMenu extends AbstractBuiltinMenu {
             case ALL_DISABLED -> "common.all-disabled";
             case MIXED -> "common.mixed";
         };
-        Map<String, Object> values = Map.of(
-                "group", group.getId().equals("ungrouped") ? config.text("labels.ungrouped") : group.getDisplayName(),
-                "description", group.getId().equals("ungrouped")
-                        ? config.text("labels.ungrouped-description") : group.getDescription(),
-                "enabled", enabled,
-                "total", flags.size(),
-                "state", TextRenderer.formatted(config.text(stateKey)));
-        view.itemAt(slot, "content", "content", values, null,
+        boolean operator = player.isOp();
+        Map<String, Object> values = new HashMap<>();
+        values.put("group", group.getId().equals("ungrouped")
+                ? config.text("labels.ungrouped") : group.getDisplayName());
+        values.put("description", group.getId().equals("ungrouped")
+                ? config.text("labels.ungrouped-description") : group.getDescription());
+        values.put("enabled", enabled);
+        values.put("total", flags.size());
+        values.put("state", TextRenderer.formatted(config.text(stateKey)));
+        if (operator) {
+            String category = context == MenuId.ENV_FLAGS ? "environment" : "privilege";
+            values.put("config-id", group.getId());
+            values.put("config-range", PermissionSourceIndex.group(category, group.getId())
+                    .map(range -> "permissions.yml 第 " + range.display() + " 行")
+                    .orElse("动态分组（未在 permissions.yml 中定义）"));
+        }
+        view.itemAt(slot, "content", operator ? "content-op" : "content", values, null,
                 new ItemAppearance(group.getMaterial(), 1, null, enabled == flags.size(), false),
                 click -> {
                     if (isShiftClick(click)) {

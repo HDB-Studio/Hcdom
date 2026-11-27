@@ -157,3 +157,12 @@ categories:
 - `privilege` 分类 → 访客 / 成员 / 权限组 / 权限模板共用的玩家权限菜单。
 - 分组顺序与分组内选项顺序即 UI 列表顺序。
 - 选项的 `material`、`icon`、`display-name`、`description`、`enabled` 会同步到对应 Flag，箱子 UI 直接读取并渲染开关。
+
+## 8. OP 悬停行号提示
+
+当查看权限页面的玩家是 OP 时，权限项与分组物品的 lore 会额外显示：
+
+- 配置项 / 配置分组 id
+- 该项在 `permissions.yml` 中的当前行号范围
+
+行号由 `PermissionSourceIndex` 在每次配置加载或 `/hcdom reload config` 时从真实文件重新计算，不是硬编码。修改 `permissions.yml` 后重载即可看到新的行号。

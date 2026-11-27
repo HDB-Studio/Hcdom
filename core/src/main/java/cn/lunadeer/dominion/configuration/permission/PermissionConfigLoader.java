@@ -49,7 +49,9 @@ public final class PermissionConfigLoader {
                 Files.copy(template, file.toPath());
             }
         }
-        return parse(YamlConfiguration.loadConfiguration(file));
+        PermissionSchema schema = parse(YamlConfiguration.loadConfiguration(file));
+        PermissionSourceIndex.update(file);
+        return schema;
     }
 
     /**
