@@ -7,6 +7,7 @@ import cn.lunadeer.dominion.protection.CreatureProtectionListener;
 import cn.lunadeer.dominion.protection.EntityProtectionListener;
 import cn.lunadeer.dominion.protection.ExplosionProtectionListener;
 import cn.lunadeer.dominion.protection.InteractProtectionListener;
+import cn.lunadeer.dominion.protection.PortalProtectionListener;
 import cn.lunadeer.dominion.utils.XLogger;
 import cn.lunadeer.dominion.utils.XVersionManager;
 import org.bukkit.Bukkit;
@@ -55,6 +56,7 @@ public class EventsRegister {
         new FlagRegisterHandler(plugin);
         if (Configuration.protection.enable) {
             new BlockProtectionListener(plugin);
+            new PortalProtectionListener(plugin);
             new InteractProtectionListener(plugin);
             new ExplosionProtectionListener(plugin);
             new EntityProtectionListener(plugin);

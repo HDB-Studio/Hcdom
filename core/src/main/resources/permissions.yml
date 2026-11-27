@@ -642,10 +642,10 @@ categories:
             enabled: true
             material: OAK_LEAVES
             icon: minecraft:blocks/block/oak_leaves
-          # 下界传送门自动生成：是否允许跨维度穿过下界传送门时，在领地内自动生成配对出口（不影响手动点火和已有传送门使用）。
+          # 阻止下界传送：目标锚点在领地内且目标位置没有现成传送门时，是否阻止传送；已有目标门不受影响。
           nether_portal_create:
-            display-name: Automatic Nether Portal Creation
-            description: Whether paired Nether portal exits can be generated automatically in this dominion (not manual ignition or existing portal use).
+            display-name: Block Nether Portal Travel
+            description: Whether to block Nether portal travel when the destination has no portal and its anchor is inside a dominion. Existing destination portals are allowed.
             type: boolean
             default: false
             enabled: true
