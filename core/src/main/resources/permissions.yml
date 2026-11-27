@@ -98,7 +98,7 @@ categories:
             description: Whether villagers can be created with spawn eggs.
             type: boolean
             default: true
-            enabled: true
+            enabled: false
             material: VILLAGER_SPAWN_EGG
             icon: minecraft:items/item/villager_spawn_egg
           # 村民繁殖：是否允许村民繁殖产生幼年村民。
@@ -125,7 +125,7 @@ categories:
             description: Whether monsters can be created with spawn eggs.
             type: boolean
             default: true
-            enabled: true
+            enabled: false
             material: ZOMBIE_SPAWN_EGG
             icon: minecraft:items/item/zombie_spawn_egg
           # 末影人生成：是否允许末影人生成（独立于怪物生成开关）。
@@ -152,7 +152,7 @@ categories:
             description: Whether the ender dragon can spawn. Independent of monster spawning.
             type: boolean
             default: true
-            enabled: true
+            enabled: false
             material: ENDER_DRAGON_SPAWN_EGG
             icon: minecraft:items/item/ender_dragon_spawn_egg
       # 分组：生物移动与踩踏 — 生物移动、末影人传送与踩踏农田。
@@ -169,7 +169,7 @@ categories:
             description: Whether animals can move in dominion.
             type: boolean
             default: true
-            enabled: true
+            enabled: false
             material: CHERRY_FENCE
             icon: minecraft:blocks/block/cherry_planks
           # 怪物移动：是否允许怪物在领地内移动。
@@ -178,7 +178,7 @@ categories:
             description: Whether monster can move in dominion.
             type: boolean
             default: true
-            enabled: true
+            enabled: false
             material: CRIMSON_FENCE
             icon: minecraft:blocks/block/crimson_planks
           # 末影人传送：是否允许末影人传送。
@@ -195,7 +195,7 @@ categories:
             display-name: Mob Trample Farmland
             description: Whether non-player entities can trample farmland.
             type: boolean
-            default: false
+            default: true
             enabled: true
             material: FARMLAND
             icon: minecraft:blocks/block/farmland
@@ -212,7 +212,7 @@ categories:
             display-name: Enderman Pick Up Block
             description: Whether Endermen can pick up blocks.
             type: boolean
-            default: false
+            default: true
             enabled: true
             material: ENDERMAN_SPAWN_EGG
             icon: minecraft:items/item/enderman_spawn_egg
@@ -284,7 +284,7 @@ categories:
             description: Whether monster can do harm to player.
             type: boolean
             default: true
-            enabled: true
+            enabled: false
             material: SKELETON_SPAWN_EGG
             icon: minecraft:items/item/skeleton_spawn_egg
           # 生物掉落物品：生物被击杀时是否掉落物品。
@@ -293,7 +293,7 @@ categories:
             description: Whether mob drop item when killed.
             type: boolean
             default: true
-            enabled: true
+            enabled: false
             material: DIAMOND
             icon: minecraft:items/item/diamond
           # 悦灵拾取物品：是否允许悦灵拾取掉落的物品。
@@ -302,7 +302,7 @@ categories:
             description: Whether allays can pick up dropped items.
             type: boolean
             default: true
-            enabled: true
+            enabled: false
             material: ALLAY_SPAWN_EGG
             icon: minecraft:items/item/allay_spawn_egg
       # 分组：实体 — 生物、爆炸与环境对盔甲架、悬挂实体及坐垫的破坏。
@@ -354,8 +354,8 @@ categories:
             display-name: Hanging Entity Mob Damage
             description: Whether non-player entities can damage hanging entities.
             type: boolean
-            default: false
-            enabled: true
+            default: true
+            enabled: false
             material: ITEM_FRAME
             icon: minecraft:items/item/item_frame
           # TNT 伤害悬挂实体：是否允许 TNT 爆炸伤害悬挂实体。
@@ -390,7 +390,7 @@ categories:
             display-name: Cushion Mob Damage
             description: Whether mobs and their projectiles can break cushions.
             type: boolean
-            default: false
+            default: true
             enabled: true
             material: WHITE_WOOL
             icon: minecraft:blocks/block/white_wool
@@ -399,7 +399,7 @@ categories:
             display-name: Cushion Environment Break
             description: Whether fire, physics, pistons and non-player/non-mob projectiles can remove cushions. Known explosions use their own flags; lightning is not covered.
             type: boolean
-            default: false
+            default: true
             enabled: true
             material: WHITE_WOOL
             icon: minecraft:blocks/block/white_wool

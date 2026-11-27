@@ -6,7 +6,7 @@
 
     <groupId>cn.lunadeer</groupId>
     <artifactId>hcdom-parent</artifactId>
-    <version>1.0.49</version>
+    <version>1.0.50</version>
     <packaging>pom</packaging>
     <name>hcdom</name>
     <description>hcdom - Minecraft territory protection plugin (Paper/Folia 26.2)</description>

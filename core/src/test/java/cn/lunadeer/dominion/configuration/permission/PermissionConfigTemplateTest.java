@@ -58,10 +58,12 @@ class PermissionConfigTemplateTest {
         assertTrue(schema.option(Flags.MOVE.getFlagName()).defaultValue());
         assertTrue(schema.option(Flags.PICK_UP.getFlagName()).defaultValue());
         assertFalse(schema.option(Flags.PVP.getFlagName()).defaultValue());
-        schema.options().forEach(option -> {
-            assertTrue(schema.valueType(option.type()).isBoolean());
-            assertTrue(option.enabled());
-        });
+        schema.options().forEach(option -> assertTrue(schema.valueType(option.type()).isBoolean()));
+        // The bundled preset intentionally disables a few flags and enables some others.
+        assertFalse(schema.option(Flags.ALLAY_PICKUP_ITEM.getFlagName()).enabled());
+        assertFalse(schema.option(Flags.HANGING_ENTITY_MOB_DAMAGE.getFlagName()).enabled());
+        assertTrue(schema.option(Flags.ENDER_MAN_PICKUP_BLOCK.getFlagName()).defaultValue());
+        assertTrue(schema.option(Flags.MOB_TRAMPLE.getFlagName()).defaultValue());
     }
 
     @Test
