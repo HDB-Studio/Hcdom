@@ -64,17 +64,17 @@ $RECYCLE.BIN/
 
 # Logs and crash dumps
 *.log
-logs/
+/logs/
 hs_err_pid*
 replay_pid*
 *.stackdump
 
-# Runtime server data
-run/
-runs/
-plugins/
-world/
-world_*/
+# Runtime server data (repository root only; never hide source packages named "world")
+/run/
+/runs/
+/plugins/
+/world/
+/world_*/
 *.db
 *.sqlite
 *.sqlite3
