@@ -25,6 +25,18 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+
+      - name: Verify version bump
+        if: github.event_name == 'push'
+        run: |
+          if git rev-parse HEAD^ >/dev/null 2>&1 && git cat-file -e HEAD^:version.txt 2>/dev/null; then
+            old=$(git show HEAD^:version.txt)
+            new=$(cat version.txt)
+            echo "previous=$old current=$new"
+            test "$old" != "$new" || { echo "::error::version.txt must be bumped on every push"; exit 1; }
+          fi
 
       - name: Set up Python
         uses: actions/setup-python@v5
