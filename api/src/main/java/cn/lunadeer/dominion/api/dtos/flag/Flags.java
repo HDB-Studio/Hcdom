@@ -334,9 +334,13 @@ public class Flags {
                         Material.OAK_LEAVES, "minecraft:blocks/block/oak_leaves");
 
         // red stone stuff
-        /** Controls an outside hopper pulling from containers in the dominion. */
-        public static final EnvFlag HOPPER_OUTSIDE = new EnvFlag("hopper_outside", "Hopper (Outside)",
-                        "False to prevent outside hopper from sucking container in dominion.", false, true,
+        /** Controls an outside hopper pushing items into containers in the dominion. */
+        public static final EnvFlag HOPPER_IN = new EnvFlag("hopper_in", "Hopper (In)",
+                        "False to prevent outside hopper from pushing items into containers in dominion.", false, true,
+                        Material.HOPPER, "minecraft:items/item/hopper");
+        /** Controls items being taken out of containers in the dominion by hoppers. */
+        public static final EnvFlag HOPPER_OUTSIDE = new EnvFlag("hopper_outside", "Hopper (Out)",
+                        "False to prevent hoppers from taking items out of the dominion.", false, true,
                         Material.HOPPER, "minecraft:items/item/hopper");
         /** Controls pistons crossing the dominion boundary. */
         public static final EnvFlag PISTON_OUTSIDE = new EnvFlag("piston_outside", "Piston",

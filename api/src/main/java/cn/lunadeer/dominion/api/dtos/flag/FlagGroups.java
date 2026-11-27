@@ -239,7 +239,7 @@ public final class FlagGroups {
                         Flags.NETHER_PORTAL_CREATE),
                 env("mechanisms", "External Mechanisms", "Hoppers, pistons and pressure-trigger behavior across dominion boundaries.",
                         Material.REDSTONE, "minecraft:items/item/redstone",
-                        Flags.HOPPER_OUTSIDE, Flags.PISTON_OUTSIDE, Flags.TRIG_PRESSURE_PROJ,
+                        Flags.HOPPER_IN, Flags.HOPPER_OUTSIDE, Flags.PISTON_OUTSIDE, Flags.TRIG_PRESSURE_PROJ,
                         Flags.TRIG_PRESSURE_MOB, Flags.TRIG_PRESSURE_DROP),
                 env("visuals", "Visuals and Border", "Border display and other dominion presentation settings.",
                         Material.BEACON, "minecraft:blocks/block/beacon", Flags.SHOW_BORDER)

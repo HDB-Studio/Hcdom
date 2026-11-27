@@ -22,6 +22,7 @@ import org.bukkit.event.entity.EntityExplodeEvent;
 import org.bukkit.event.entity.EntityPickupItemEvent;
 import org.bukkit.event.hanging.HangingBreakByEntityEvent;
 import org.bukkit.event.hanging.HangingPlaceEvent;
+import org.bukkit.event.inventory.InventoryMoveItemEvent;
 import org.bukkit.event.player.PlayerArmorStandManipulateEvent;
 import org.bukkit.event.player.PlayerAttemptPickupItemEvent;
 import org.bukkit.event.player.PlayerBucketEmptyEvent;
@@ -63,6 +64,7 @@ public final class ProtectionIntegrity {
         REQUIRED.put("liquid flow", BlockFromToEvent.class);
         REQUIRED.put("piston extend", BlockPistonExtendEvent.class);
         REQUIRED.put("piston retract", BlockPistonRetractEvent.class);
+        REQUIRED.put("hopper item move", InventoryMoveItemEvent.class);
         REQUIRED.put("entity change block", EntityChangeBlockEvent.class);
         REQUIRED.put("interact block", PlayerInteractEvent.class);
         REQUIRED.put("interact entity", PlayerInteractEntityEvent.class);

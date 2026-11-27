@@ -659,10 +659,19 @@ categories:
         icon: minecraft:items/item/redstone
         # 权限项 key 为稳定 Flag id，声明顺序即界面显示顺序
         options:
-          # 漏斗（外部）：关闭后可阻止外部漏斗吸取领地内容器的物品。
+          # 漏斗（防输入）：关闭后可阻止领地外的漏斗向领地内容器输入物品。
+          hopper_in:
+            display-name: Hopper (In)
+            description: False to prevent outside hopper from pushing items into containers in dominion.
+            type: boolean
+            default: false
+            enabled: true
+            material: HOPPER
+            icon: minecraft:items/item/hopper
+          # 漏斗（防取出）：关闭后可阻止漏斗从领地内容器取走物品。
           hopper_outside:
-            display-name: Hopper (Outside)
-            description: False to prevent outside hopper from sucking container in dominion.
+            display-name: Hopper (Out)
+            description: False to prevent hoppers from taking items out of the dominion.
             type: boolean
             default: false
             enabled: true

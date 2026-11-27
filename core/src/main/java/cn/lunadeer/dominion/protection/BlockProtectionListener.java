@@ -1,9 +1,14 @@
 package cn.lunadeer.dominion.protection;
 
+import cn.lunadeer.dominion.api.dtos.DominionDTO;
 import cn.lunadeer.dominion.api.dtos.flag.EnvFlag;
 import cn.lunadeer.dominion.api.dtos.flag.Flags;
+import cn.lunadeer.dominion.cache.CacheManager;
+import cn.lunadeer.dominion.misc.Others;
+import org.bukkit.Location;
 import org.bukkit.Material;
 import org.bukkit.block.Block;
+import org.bukkit.block.DoubleChest;
 import org.bukkit.entity.Enderman;
 import org.bukkit.entity.EnderDragon;
 import org.bukkit.entity.Entity;
@@ -11,6 +16,7 @@ import org.bukkit.entity.FallingBlock;
 import org.bukkit.entity.Player;
 import org.bukkit.entity.Snowman;
 import org.bukkit.entity.Wither;
+import org.bukkit.entity.minecart.HopperMinecart;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
@@ -26,9 +32,14 @@ import org.bukkit.event.block.BlockPlaceEvent;
 import org.bukkit.event.block.BlockSpreadEvent;
 import org.bukkit.event.block.LeavesDecayEvent;
 import org.bukkit.event.entity.EntityChangeBlockEvent;
+import org.bukkit.event.inventory.InventoryMoveItemEvent;
 import org.bukkit.event.player.PlayerBucketEmptyEvent;
 import org.bukkit.event.player.PlayerBucketFillEvent;
+import org.bukkit.inventory.BlockInventoryHolder;
+import org.bukkit.inventory.Inventory;
+import org.bukkit.inventory.InventoryHolder;
 import org.bukkit.plugin.java.JavaPlugin;
+import org.jetbrains.annotations.Nullable;
 
 /**
  * Protects blocks from being broken, placed, replaced by liquids, burned, spread to,
@@ -121,6 +132,74 @@ public class BlockProtectionListener implements Listener {
         } else if (type == Material.LAVA) {
             ProtectionSupport.denyEnvironment(event.getToBlock().getLocation(), Flags.FLOW_IN_LAVA, event);
         }
+    }
+
+    /**
+     * Splits hopper protection into two directions:
+     * <ul>
+     *     <li>{@link Flags#HOPPER_IN}: an outside hopper pushes items into a dominion.</li>
+     *     <li>{@link Flags#HOPPER_OUTSIDE}: a hopper takes items out of a dominion.</li>
+     * </ul>
+     */
+    @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
+    public void onHopperMove(InventoryMoveItemEvent event) {
+        Inventory initiator = event.getInitiator();
+        if (initiator != null && !isHopper(initiator.getHolder())) {
+            return;
+        }
+        Location source = locationOf(event.getSource());
+        Location destination = locationOf(event.getDestination());
+        if (source == null || destination == null
+                || source.getWorld() == null || destination.getWorld() == null
+                || !source.getWorld().equals(destination.getWorld())) {
+            return;
+        }
+
+        DominionDTO sourceDominion = CacheManager.instance.getDominion(source);
+        DominionDTO destinationDominion = CacheManager.instance.getDominion(destination);
+        Integer sourceId = sourceDominion == null ? null : sourceDominion.getId();
+        Integer destinationId = destinationDominion == null ? null : destinationDominion.getId();
+
+        if (checksOutgoing(sourceId, destinationId)
+                && !Others.checkEnvironmentFlag(source, Flags.HOPPER_OUTSIDE, event)) {
+            return;
+        }
+        if (checksIncoming(sourceId, destinationId)) {
+            Others.checkEnvironmentFlag(destination, Flags.HOPPER_IN, event);
+        }
+    }
+
+    static boolean checksOutgoing(@Nullable Integer sourceId, @Nullable Integer destinationId) {
+        return sourceId != null && !sourceId.equals(destinationId);
+    }
+
+    static boolean checksIncoming(@Nullable Integer sourceId, @Nullable Integer destinationId) {
+        return destinationId != null && !destinationId.equals(sourceId);
+    }
+
+    private static boolean isHopper(InventoryHolder holder) {
+        if (holder instanceof BlockInventoryHolder blockHolder) {
+            return blockHolder.getBlock().getType() == Material.HOPPER;
+        }
+        if (holder instanceof HopperMinecart) {
+            return true;
+        }
+        return false;
+    }
+
+    private static @Nullable Location locationOf(@Nullable Inventory inventory) {
+        if (inventory == null) return null;
+        InventoryHolder holder = inventory.getHolder();
+        if (holder instanceof BlockInventoryHolder blockHolder) {
+            return blockHolder.getBlock().getLocation();
+        }
+        if (holder instanceof DoubleChest doubleChest) {
+            return doubleChest.getLocation();
+        }
+        if (holder instanceof Entity entity) {
+            return entity.getLocation();
+        }
+        return null;
     }
 
     @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)

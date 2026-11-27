@@ -92,9 +92,12 @@ flags:
   decay:
     display-name: 树叶腐烂
     description: 是否允许树叶腐烂。
+  hopper_in:
+    display-name: 漏斗（防输入）
+    description: 关闭后可阻止领地外的漏斗向领地内容器输入物品。
   hopper_outside:
-    display-name: 漏斗（外部）
-    description: 关闭后可阻止外部漏斗吸取领地内容器的物品。
+    display-name: 漏斗（防取出）
+    description: 关闭后可阻止漏斗从领地内容器取走物品。
   piston_outside:
     display-name: 活塞
     description: 关闭后可阻止活塞跨领地推动/拉动方块。
