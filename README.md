@@ -124,9 +124,11 @@ Hcdom/
 
 1. **Validate configuration**：校验全部 YAML 文件与 `pom.xml` 语法。
 2. **Build and test core modules**：使用 JDK 21 编译 `api`、`stubs`、`core`，执行单元测试并打包可复用模块。
+3. **Build full plugin artifact**：在 `push` 到 `master` 或手动触发时，使用 JDK 25 + Gradle
+   `shadowJar -PBuildFull=true` 构建**完整版**插件，并上传 `hcdom-plugin-full` artifact
+   （`hcdom-*-full.jar`）。该 JAR 已包含全部运行时依赖与 `v26_2` NMS 实现，可直接部署。
 
-`versions/v26_2` 依赖 Minecraft 26.2 的 NMS 开发包，无法在公共 CI 环境直接构建，
-由发布环境使用 JDK 25 完成最终插件打包。
+PR 只执行前两项检查；完整版产物在合并到 `master` 或手动运行工作流后生成。
 
 ## 许可证
 

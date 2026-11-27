@@ -92,10 +92,9 @@ jobs:
           java-version: "21"
           cache: maven
 
-      # versions/v26_2 targets Minecraft 26.2 and needs the JDK 25 NMS dev
-      # bundle, which is not available on public CI runners. The reusable
-      # api/stubs/core modules are built and tested here; the NMS module is
-      # packaged in the release environment.
+      # Fast Maven gate for the reusable api/stubs/core modules. The complete
+      # plugin, including the Minecraft 26.2 NMS module and all runtime
+      # dependencies, is built and published as a full JAR by build-plugin.
       - name: Build and run unit tests
         run: mvn -B -pl api,stubs,core -am -Pwith-tests test
 
@@ -103,7 +102,7 @@ jobs:
         run: mvn -B -pl api,stubs,core -am -DskipTests package
 
   build-plugin:
-    name: Build plugin artifact
+    name: Build full plugin artifact
     runs-on: ubuntu-latest
     needs:
       - validate
@@ -126,17 +125,22 @@ jobs:
           java-version: "25"
           cache: gradle
 
-      - name: Build plugin JAR
+      - name: Build full plugin JAR
         run: |
           chmod +x gradlew
-          ./gradlew --no-daemon shadowJar \
+          ./gradlew --no-daemon shadowJar -PBuildFull=true \
             -Dorg.gradle.java.installations.paths="$JAVA_HOME_17_X64,$JAVA_HOME_25_X64" \
             -Dorg.gradle.java.installations.auto-download=true
 
-      - name: Upload plugin artifact
+      - name: Verify full plugin JAR
+        run: |
+          rm -f build/libs/*-lite.jar
+          test -n "$(find build/libs -maxdepth 1 -name '*-full.jar' -print -quit)"
+
+      - name: Upload full plugin artifact
         uses: actions/upload-artifact@v4
         with:
-          name: hcdom-plugin
-          path: build/libs/*.jar
+          name: hcdom-plugin-full
+          path: build/libs/*-full.jar
           if-no-files-found: error
           retention-days: 14
