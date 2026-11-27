@@ -125,7 +125,7 @@ cd docs && npm run docs:build
 ### Version Management
 - **`version.properties`**: Auto-generated file tracking version suffixes
   - Format: `alpha.X` for dev branches, `beta` for main branch
-  - Current version: 4.7.2-alpha.12
+  - Current version: 1.0.46
 
 ## Development Workflow
 

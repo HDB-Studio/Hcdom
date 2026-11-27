@@ -126,7 +126,7 @@ Hcdom/
 2. **Build and test core modules**：使用 JDK 21 编译 `api`、`stubs`、`core`，执行单元测试并打包可复用模块。
 3. **Build full plugin artifact**：在 `push` 到 `master` 或手动触发时，使用 JDK 25 + Gradle
    `shadowJar -PBuildFull=true` 构建**完整版**插件，并上传 `hcdom-plugin-full` artifact
-   （`hcdom-*-full.jar`）。该 JAR 已包含全部运行时依赖与 `v26_2` NMS 实现，可直接部署。
+   （`hcdom-26.2-<version>.jar`）。该 JAR 已包含全部运行时依赖与 `v26_2` NMS 实现，可直接部署。
 
 PR 只执行前两项检查；完整版产物在合并到 `master` 或手动运行工作流后生成。
 

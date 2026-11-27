@@ -135,12 +135,12 @@ jobs:
       - name: Verify full plugin JAR
         run: |
           rm -f build/libs/*-lite.jar
-          test -n "$(find build/libs -maxdepth 1 -name '*-full.jar' -print -quit)"
+          test -n "$(find build/libs -maxdepth 1 -name 'hcdom-26.2-*.jar' -print -quit)"
 
       - name: Upload full plugin artifact
         uses: actions/upload-artifact@v4
         with:
           name: hcdom-plugin-full
-          path: build/libs/*-full.jar
+          path: build/libs/hcdom-26.2-*.jar
           if-no-files-found: error
           retention-days: 14

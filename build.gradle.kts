@@ -1,7 +1,4 @@
 import io.papermc.hangarpublishplugin.model.Platforms
-import java.io.FileInputStream
-import java.io.FileOutputStream
-import java.util.*
 
 plugins {
     id("java")
@@ -24,13 +21,9 @@ libraries += "org.flywaydb:flyway-database-postgresql:11.8.2"
 libraries += "org.flywaydb:flyway-mysql:11.8.2"
 libraries += "net.kyori:adventure-text-minimessage:4.22.0"
 
-// release or alpha based on git branch
-var suffixes = getAndIncrementVersion()
-val currentBranch = getCurrentGitBranch()
-val isMainBranch = currentBranch == "master"
-
 group = "cn.lunadeer"
-version = if (isMainBranch) "4.9.8-$suffixes" else suffixes
+// Single source of truth: keep this in sync with the Maven parent <version>.
+version = "1.0.46"
 
 java {
     toolchain.languageVersion.set(JavaLanguageVersion.of(17))
@@ -95,8 +88,9 @@ allprojects {
         archiveVersion.set(project.version.toString())
         dependsOn(tasks.withType<ProcessResources>())
         mergeServiceFiles()
-        // add -lite to the end of the file name if BuildLite is true or -full if BuildLite is false
-        archiveFileName.set("${project.name}-${project.version}${if (buildFull) "-full" else "-lite"}.jar")
+        // Match the Maven plugin artifact name: hcdom-26.2-<version>.jar.
+        // Lite builds add a -lite suffix; full builds have no suffix.
+        archiveFileName.set("${project.name}-26.2-${project.version}${if (buildFull) "" else "-lite"}.jar")
     }
 }
 
@@ -158,71 +152,4 @@ tasks.named("publishPluginPublicationToHangar") {
 
 
 
-// Function to get current git branch
-fun getCurrentGitBranch(): String {
-    return try {
-        val process = ProcessBuilder("git", "rev-parse", "--abbrev-ref", "HEAD")
-            .directory(projectDir)
-            .start()
-        process.inputStream.bufferedReader().readText().trim()
-    } catch (_: Exception) {
-        "unknown"
-    }
-}
 
-// Function to get and increment version based on branch
-fun getAndIncrementVersion(): String {
-    val versionFile = file("version.properties")
-    val props = Properties()
-
-    // Load existing version or create default
-    if (versionFile.exists()) {
-        FileInputStream(versionFile).use { props.load(it) }
-    }
-
-    val currentBranch = getCurrentGitBranch()
-    val isMainBranch = currentBranch == "master"
-    val versionType = if (isMainBranch) "release" else currentBranch.replace("/", "-")
-
-    val currentSuffix = props.getProperty("suffixes", if (isMainBranch) "release" else "${versionType}.1")
-
-    // Check if we need to switch version type (branch changed)
-    val currentType = currentSuffix.split(".")[0]
-    if (currentType != versionType) {
-        // Branch changed, reset to default for new type
-        val newSuffix = if (versionType == "release") "release" else "${versionType}.1"
-        props.setProperty("suffixes", newSuffix)
-        FileOutputStream(versionFile).use {
-            props.store(it, "Auto-generated version file - branch: $currentBranch")
-        }
-        return newSuffix
-    }
-
-    // For release, just return "beta" without incrementing
-    if (versionType == "release") {
-        props.setProperty("suffixes", "release")
-        FileOutputStream(versionFile).use {
-            props.store(it, "Auto-generated version file - branch: $currentBranch")
-        }
-        return "release"
-    }
-
-    // For non-release, increment the number
-    if (currentSuffix.startsWith("$versionType.")) {
-        val parts = currentSuffix.split(".")
-        if (parts.size >= 2) {
-            val currentNumber = parts[1].toIntOrNull() ?: 1
-            val newSuffix = "${versionType}.${currentNumber + 1}"
-
-            // Save the new version
-            props.setProperty("suffixes", newSuffix)
-            FileOutputStream(versionFile).use {
-                props.store(it, "Auto-generated version file - branch: $currentBranch")
-            }
-
-            return newSuffix
-        }
-    }
-
-    return currentSuffix
-}
