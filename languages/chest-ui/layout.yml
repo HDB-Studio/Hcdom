@@ -1,0 +1,797 @@
+# Dominion chest UI layout. Every row must contain exactly nine characters.
+# Symbols select fixed semantic elements; changing symbols never executes commands.
+# Omit a symbol row to hide that action.
+#
+# =============================================================================
+# Item appearance reference (all fields optional, defaults shown):
+#
+#   my-element:
+#     material: STONE               # Bukkit Material enum (default: STONE)
+#                                   # Head skin can be inlined here: "PLAYER_HEAD;B64;<base64>"
+#     amount: 1                     # stack size 1-64 (default: 1)
+#     custom-model-data: 10001      # resource-pack model data (default: unset)
+#     item-model: dominion:menu_button # direct item model (1.21.4+, default: unset)
+#                                      # Can be combined with custom-model-data for an old-version fallback.
+#     glow: false                   # fake enchantment shimmer (default: false)
+#     item-flags:                   # Bukkit ItemFlag list (default: [])
+#       - HIDE_ENCHANTS
+#       - HIDE_ATTRIBUTES
+#     head-source: dynamic          # dynamic | viewer | none | <UUID>
+#                                   #   dynamic - UUID passed by Java code
+#                                   #   viewer  - always the viewing player
+#                                   #   none    - no skull texture
+#                                   #   <UUID>  - fixed player head, e.g.:
+#                                   #     069a79f4-44e9-4726-a5be-fca90e38aaf5
+#                                   # Only affects PLAYER_HEAD material.
+#
+# =============================================================================
+schema-version: 1
+# 领地图标默认材质：领地未设置自定义图标时，按领地所在世界维度动态生成图标物品。
+# 取值必须是可放置为物品的 Bukkit Material 名称；无效值会自动回退到 fallback 并输出告警。
+icon-materials:
+  overworld: GRASS_BLOCK
+  nether: OBSIDIAN
+  end: END_STONE
+  fallback: GRASS_BLOCK
+menus:
+  # 主菜单：插件入口。显示「我的领地、创建领地、权限模板、全部领地、玩家领地查询、服务器菜单」。
+  main:
+    layout:
+    - '####I####'
+    - '#AM#C#TP#'
+    - '####S####'
+    symbols:
+      '#': filler # 占位装饰，不可点击
+      I: info # 信息展示（不可点击）
+      H: help # 帮助：把文档链接发送到聊天栏
+      S: server-menu # 服务器总菜单：关闭本界面并执行 /cd
+      M: dominions # 我的领地列表
+      C: create # 创建新领地
+      T: templates # 权限模板列表
+      A: all # 全部领地（需管理员权限）
+      P: player-dominions # 按玩家查询领地（需管理员权限）
+    
+    items:
+      filler:
+        material: GRAY_STAINED_GLASS_PANE
+      info:
+        material: GRASS_BLOCK
+      server-menu:
+        material: HEART_OF_THE_SEA
+      dominions:
+        material: MAP
+      create:
+        material: GOLDEN_SHOVEL
+      templates:
+        material: WRITABLE_BOOK
+      all:
+        material: SPYGLASS
+      player-dominions:
+        material: PLAYER_HEAD
+      help:
+        material: KNOWLEDGE_BOOK
+  # 领地列表：显示你拥有或管理的领地，可搜索并进入管理面板。也用于「全部领地」「玩家领地」列表。
+  dominion-list:
+    required-elements:
+    - content
+    layout:
+    - 'B########'
+    - '#A******#'
+    - '#*******#'
+    - '#*******#'
+    - '#*******#'
+    - 'P##Q#S##N'
+    symbols:
+      '#': filler # 占位装饰，不可点击
+      '*': content # 列表内容格，每格显示一个领地
+      B: back # 返回上一页
+      A: primary # 新建领地
+      Q: search # 按名称搜索过滤
+      P: previous # 上一页
+      S: status # 页码状态显示
+      N: next # 下一页
+    
+    items:
+      filler:
+        material: GRAY_STAINED_GLASS_PANE
+      content:
+        material: GRASS_BLOCK
+      remote-content:
+        material: ENDER_CHEST
+      admin-content:
+        material: DIRT_PATH
+      back:
+        material: ARROW
+      primary:
+        material: LIME_DYE
+      search:
+        material: SPYGLASS
+      previous:
+        material: PLAYER_HEAD;B64;eyJ0ZXh0dXJlcyI6eyJTS0lOIjp7InVybCI6Imh0dHA6Ly90ZXh0dXJlcy5taW5lY3JhZnQubmV0L3RleHR1cmUvMWRiZWIwZmJjNWU2NjAxZmU1MDQ3MDJjYWZmZGFhYzBlOGVhMTllMTFiY2FkZmJlZTBkMThjODlmNDZiYzFmZCJ9fX0=
+      status:
+        material: PAPER
+      next:
+        material: PLAYER_HEAD;B64;eyJ0ZXh0dXJlcyI6eyJTS0lOIjp7InVybCI6Imh0dHA6Ly90ZXh0dXJlcy5taW5lY3JhZnQubmV0L3RleHR1cmUvZWI5Y2VjYzIxZDY3MGMxZmYyNzc4MTc2MjI1ZTI4NTBlMmVlMmY3Y2Y1NDEzYmIxNTY2N2Q5OGRiYjNjZjhiNSJ9fX0=
+      close:
+        material: BARRIER
+  # 领地管理面板：点进某个领地后的功能总览（区域、权限、成员、外观、复制、所有权）。
+  dashboard:
+    layout:
+    - 'B###I####'
+    - '#A#P#M#V#'
+    - '###C#O###'
+    - '#########'
+    symbols:
+      '#': filler # 占位装饰，不可点击
+      I: info # 领地信息（显示领地图标，不可点击）
+      A: area # 区域与传送
+      P: permissions # 权限设置
+      M: people # 成员与权限组
+      V: appearance # 外观与消息
+      C: copy # 复制权限（选择来源领地）
+      O: ownership # 所有权（转让/删除）
+      B: back # 返回上一页
+    
+    items:
+      filler:
+        material: GRAY_STAINED_GLASS_PANE
+      info:
+        material: GRASS_BLOCK
+      area:
+        material: GOLDEN_SHOVEL
+      permissions:
+        material: REDSTONE_TORCH
+      people:
+        material: PLAYER_HEAD
+      appearance:
+        material: OAK_SIGN
+      copy:
+        material: CHEST
+      ownership:
+        material: TOTEM_OF_UNDYING
+      back:
+        material: ARROW
+      close:
+        material: BARRIER
+  # 区域设置：设置传送点、调整边界。
+  area:
+    layout:
+    - 'B###I####'
+    - '##S###R##'
+    - '####H####'
+    symbols:
+      '#': filler # 占位装饰，不可点击
+      I: info # 领地信息（显示领地图标，不可点击）
+      S: set-teleport # 设置传送点（使用当前位置）
+      R: resize # 调整边界（东西南北扩缩）
+      B: back # 返回上一页
+      H: home # 回到主菜单
+    
+    items:
+      filler:
+        material: GRAY_STAINED_GLASS_PANE
+      info:
+        material: GRASS_BLOCK
+      set-teleport:
+        material: COMPASS
+      resize:
+        material: PISTON
+      back:
+        material: ARROW
+      home:
+        material: NETHER_STAR
+      close:
+        material: BARRIER
+   # 权限总览：进入「环境设置」和「访客权限」两个子菜单。
+  permissions:
+    layout:
+    - 'B###I####'
+    - '##E###G##'
+    - '####H####'
+    symbols:
+      '#': filler # 占位装饰，不可点击
+      I: info # 权限概览（不可点击）
+      E: environment # 环境权限（爆炸、生物等）
+      G: guest # 访客权限
+      B: back # 返回上一页
+      H: home # 回到主菜单
+    
+    items:
+      filler:
+        material: GRAY_STAINED_GLASS_PANE
+      info:
+        material: REDSTONE_TORCH
+      environment:
+        material: OAK_SAPLING
+      guest:
+        material: IRON_DOOR
+      back:
+        material: ARROW
+      home:
+        material: NETHER_STAR
+      close:
+        material: BARRIER
+  # 成员管理：进入「成员列表」和「权限组列表」。
+  people:
+    layout:
+    - 'B###I####'
+    - '##M###G##'
+    - '####H####'
+    symbols:
+      '#': filler # 占位装饰，不可点击
+      I: info # 领地信息（不可点击）
+      M: members # 成员列表
+      G: groups # 权限组列表
+      B: back # 返回上一页
+      H: home # 回到主菜单
+    
+    items:
+      filler:
+        material: GRAY_STAINED_GLASS_PANE
+      info:
+        material: PLAYER_HEAD
+      members:
+        material: PLAYER_HEAD
+      groups:
+        material: BUNDLE
+      back:
+        material: ARROW
+      home:
+        material: NETHER_STAR
+      close:
+        material: BARRIER
+  # 外观设置：重命名领地、修改进入/离开提示消息、设置地图颜色。
+  appearance:
+    layout:
+    - 'B###I####'
+    - '#M##R##C#'
+    - '###E#L###'
+    - '####H####'
+    symbols:
+      '#': filler # 占位装饰，不可点击
+      I: info # 外观与消息概览（不可点击）
+      R: rename # 重命名领地
+      E: enter-message # 进入提示消息
+      L: leave-message # 离开提示消息
+      C: map-color # 地图颜色
+      M: image # 领地图标（点击更换）
+      B: back # 返回上一页
+      H: home # 回到主菜单
+    
+    items:
+      filler:
+        material: GRAY_STAINED_GLASS_PANE
+      info:
+        material: OAK_SIGN
+      rename:
+        material: NAME_TAG
+      enter-message:
+        material: WRITABLE_BOOK
+      leave-message:
+        material: BOOK
+      map-color:
+        material: PAINTING
+      back:
+        material: ARROW
+      home:
+        material: NETHER_STAR
+      close:
+        material: BARRIER
+  # 图标预设列表：展示 icon-presets.yml 中的官方预设物品，顶部按钮进入原有的自定义选择页。
+  icon-preset-list:
+    required-elements:
+    - content
+    layout:
+    - 'B###P####'
+    - '#CCCCCCC#'
+    - '#CCCCCCC#'
+    - '#CCCCCCC#'
+    - '#CCCCCCC#'
+    - 'L###S###N'
+    symbols:
+      '#': filler # 占位装饰，不可点击
+      C: content # 预设物品格，点击把该物品设为图标
+      P: custom # 自定义物品：进入背包物品 / 世界取方块页面
+      B: back # 返回上一页
+      H: home # 回到主菜单
+      L: previous # 上一页
+      S: status # 页码状态显示
+      N: next # 下一页
+    items:
+      filler:
+        material: GRAY_STAINED_GLASS_PANE
+      custom:
+        material: WRITABLE_BOOK
+        glow: true
+      back:
+        material: ARROW
+      home:
+        material: NETHER_STAR
+      status:
+        material: PAPER
+      previous:
+        material: PLAYER_HEAD;B64;eyJ0ZXh0dXJlcyI6eyJTS0lOIjp7InVybCI6Imh0dHA6Ly90ZXh0dXJlcy5taW5lY3JhZnQubmV0L3RleHR1cmUvMWRiZWIwZmJjNWU2NjAxZmU1MDQ3MDJjYWZmZGFhYzBlOGVhMTllMTFiY2FkZmJlZTBkMThjODlmNDZiYzFmZCJ9fX0=
+      next:
+        material: PLAYER_HEAD;B64;eyJ0ZXh0dXJlcyI6eyJTS0lOIjp7InVybCI6Imh0dHA6Ly90ZXh0dXJlcy5taW5lY3JhZnQubmV0L3RleHR1cmUvZWI5Y2VjYzIxZDY3MGMxZmYyNzc4MTc2MjI1ZTI4NTBlMmVlMmY3Y2Y1NDEzYmIxNTY2N2Q5OGRiYjNjZjhiNSJ9fX0=
+  # 图标选择：点击背包中的任意物品作为领地图标，或关闭菜单后右键世界中的方块选取。
+  icon-picker:
+    required-elements:
+    - content
+    layout:
+    - 'B##W#####'
+    - 'CCCCCCCCC'
+    - 'CCCCCCCCC'
+    - 'CCCCCCCCC'
+    - 'CCCCCCCCC'
+    - '#########'
+    
+    symbols:
+      '#': filler # 占位装饰，不可点击
+      C: content # 背包物品格，点击把该物品设为图标
+      B: back # 返回上一页
+      W: world-pick # 从世界中选取方块作为图标
+      
+      H: home # 回到主菜单
+    items:
+      filler:
+        material: GRAY_STAINED_GLASS_PANE
+      back:
+        material: ARROW
+      world-pick:
+        material: ENDER_EYE
+      
+      home:
+        material: NETHER_STAR
+  # 所有权：转让领地给其他玩家、删除领地。
+  ownership:
+    layout:
+    - 'B###I####'
+    - '##T###D##'
+    - '####H####'
+    symbols:
+      '#': filler # 占位装饰，不可点击
+      I: info # 领地信息（显示领地图标，不可点击）
+      T: transfer # 转让领地给其他玩家
+      D: delete # 删除领地
+      B: back # 返回上一页
+      H: home # 回到主菜单
+    
+    items:
+      filler:
+        material: GRAY_STAINED_GLASS_PANE
+      info:
+        material: TOTEM_OF_UNDYING
+      transfer:
+        material: PLAYER_HEAD
+      delete:
+        material: LAVA_BUCKET
+      back:
+        material: ARROW
+      home:
+        material: NETHER_STAR
+      close:
+        material: BARRIER
+  # 调整边界：选择东/南/西/北方向，输入区块数扩展或收缩（1 区块 = 16×16，Y 轴不可调）。
+  resize:
+    layout:
+    - 'B###I####'
+    - '#N#S#E#W#'
+    - '####H####'
+    symbols:
+      '#': filler # 占位装饰，不可点击
+      I: info # 领地信息（不可点击）
+      N: north # 向北扩展 / 收缩
+      S: south # 向南扩展 / 收缩
+      E: east # 向东扩展 / 收缩
+      W: west # 向西扩展 / 收缩
+      B: back # 返回上一页
+      H: home # 回到主菜单
+    
+    items:
+      filler:
+        material: GRAY_STAINED_GLASS_PANE
+      info:
+        material: PISTON
+      north:
+        material: COMPASS
+      south:
+        material: COMPASS
+      east:
+        material: COMPASS
+      west:
+        material: COMPASS
+      back:
+        material: ARROW
+      home:
+        material: NETHER_STAR
+      close:
+        material: BARRIER
+  # 权限分组列表：按分组浏览可设置的环境/成员/访客/模板权限，点进去看具体权限项。
+  flag-group-list:
+    required-elements:
+    - content
+    layout:
+    - 'B########'
+    - '#*******#'
+    - '#*******#'
+    - '#*******#'
+    - '#*******#'
+    - 'P###S###N'
+    symbols:
+      '#': filler # 占位装饰，不可点击
+      '*': content # 列表内容格，每格显示一个条目
+      B: back # 返回上一页
+      P: previous # 上一页
+      S: status # 页码状态显示
+      N: next # 下一页
+    
+    items:
+      filler:
+        material: GRAY_STAINED_GLASS_PANE
+      content:
+        material: BUNDLE
+      back:
+        material: ARROW
+      previous:
+        material: PLAYER_HEAD;B64;eyJ0ZXh0dXJlcyI6eyJTS0lOIjp7InVybCI6Imh0dHA6Ly90ZXh0dXJlcy5taW5lY3JhZnQubmV0L3RleHR1cmUvMWRiZWIwZmJjNWU2NjAxZmU1MDQ3MDJjYWZmZGFhYzBlOGVhMTllMTFiY2FkZmJlZTBkMThjODlmNDZiYzFmZCJ9fX0=
+      status:
+        material: PAPER
+      next:
+        material: PLAYER_HEAD;B64;eyJ0ZXh0dXJlcyI6eyJTS0lOIjp7InVybCI6Imh0dHA6Ly90ZXh0dXJlcy5taW5lY3JhZnQubmV0L3RleHR1cmUvZWI5Y2VjYzIxZDY3MGMxZmYyNzc4MTc2MjI1ZTI4NTBlMmVlMmY3Y2Y1NDEzYmIxNTY2N2Q5OGRiYjNjZjhiNSJ9fX0=
+      close:
+        material: BARRIER
+  # 权限项列表：某个分组下的具体权限开关（如允许破坏、允许交互等）。
+  flag-list:
+    required-elements:
+    - content
+    layout:
+    - 'B########'
+    - '#*******#'
+    - '#*******#'
+    - '#*******#'
+    - '#*******#'
+    - 'P###S###N'
+    symbols:
+      '#': filler # 占位装饰，不可点击
+      '*': content # 列表内容格，每格显示一个条目
+      B: back # 返回上一页
+      P: previous # 上一页
+      S: status # 页码状态显示
+      N: next # 下一页
+    
+    items:
+      filler:
+        material: GRAY_STAINED_GLASS_PANE
+      content:
+        material: LEVER
+      back:
+        material: ARROW
+      previous:
+        material: PLAYER_HEAD;B64;eyJ0ZXh0dXJlcyI6eyJTS0lOIjp7InVybCI6Imh0dHA6Ly90ZXh0dXJlcy5taW5lY3JhZnQubmV0L3RleHR1cmUvMWRiZWIwZmJjNWU2NjAxZmU1MDQ3MDJjYWZmZGFhYzBlOGVhMTllMTFiY2FkZmJlZTBkMThjODlmNDZiYzFmZCJ9fX0=
+      status:
+        material: PAPER
+      next:
+        material: PLAYER_HEAD;B64;eyJ0ZXh0dXJlcyI6eyJTS0lOIjp7InVybCI6Imh0dHA6Ly90ZXh0dXJlcy5taW5lY3JhZnQubmV0L3RleHR1cmUvZWI5Y2VjYzIxZDY3MGMxZmYyNzc4MTc2MjI1ZTI4NTBlMmVlMmY3Y2Y1NDEzYmIxNTY2N2Q5OGRiYjNjZjhiNSJ9fX0=
+      close:
+        material: BARRIER
+  # 成员列表：查看领地成员、搜索玩家、添加成员，点击进入成员详情。
+  member-list:
+    required-elements:
+    - content
+    layout:
+    - 'B########'
+    - '#A******#'
+    - '#*******#'
+    - '#*******#'
+    - '#*******#'
+    - 'P##Q#S##N'
+    symbols:
+      '#': filler # 占位装饰，不可点击
+      '*': content # 列表内容格，每格显示一名成员
+      B: back # 返回上一页
+      A: primary # 添加成员
+      Q: search # 按名称搜索玩家
+      P: previous # 上一页
+      S: status # 页码状态显示
+      N: next # 下一页
+    
+    items:
+      filler:
+        material: GRAY_STAINED_GLASS_PANE
+      content:
+        material: PLAYER_HEAD
+      back:
+        material: ARROW
+      primary:
+        material: LIME_DYE
+      search:
+        material: SPYGLASS
+      previous:
+        material: PLAYER_HEAD;B64;eyJ0ZXh0dXJlcyI6eyJTS0lOIjp7InVybCI6Imh0dHA6Ly90ZXh0dXJlcy5taW5lY3JhZnQubmV0L3RleHR1cmUvMWRiZWIwZmJjNWU2NjAxZmU1MDQ3MDJjYWZmZGFhYzBlOGVhMTllMTFiY2FkZmJlZTBkMThjODlmNDZiYzFmZCJ9fX0=
+      status:
+        material: PAPER
+      next:
+        material: PLAYER_HEAD;B64;eyJ0ZXh0dXJlcyI6eyJTS0lOIjp7InVybCI6Imh0dHA6Ly90ZXh0dXJlcy5taW5lY3JhZnQubmV0L3RleHR1cmUvZWI5Y2VjYzIxZDY3MGMxZmYyNzc4MTc2MjI1ZTI4NTBlMmVlMmY3Y2Y1NDEzYmIxNTY2N2Q5OGRiYjNjZjhiNSJ9fX0=
+      close:
+        material: BARRIER
+  # 成员详情：为单个成员设置权限模板、分配权限组，或将其移出领地。
+  member-detail:
+    layout:
+    - 'B###I####'
+    - '#F#T#G#R#'
+    - '####H####'
+    symbols:
+      '#': filler # 占位装饰，不可点击
+      I: info # 成员信息（不可点击）
+      F: flags # 单独设置该成员的权限
+      T: template # 应用权限模板
+      G: group # 分配到权限组
+      R: remove # 移出领地
+      B: back # 返回上一页
+      H: home # 回到主菜单
+    
+    items:
+      filler:
+        material: GRAY_STAINED_GLASS_PANE
+      info:
+        material: PLAYER_HEAD
+      flags:
+        material: REDSTONE_TORCH
+      template:
+        material: WRITABLE_BOOK
+      group:
+        material: BUNDLE
+      remove:
+        material: LAVA_BUCKET
+      back:
+        material: ARROW
+      home:
+        material: NETHER_STAR
+      close:
+        material: BARRIER
+  # 权限组列表：查看、创建领地内的权限组，点击进入权限组详情。
+  group-list:
+    required-elements:
+    - content
+    layout:
+    - 'B########'
+    - '#A******#'
+    - '#*******#'
+    - '#*******#'
+    - '#*******#'
+    - 'P###S###N'
+    symbols:
+      '#': filler # 占位装饰，不可点击
+      '*': content # 列表内容格，每格显示一个权限组 / 模板
+      B: back # 返回上一页
+      A: primary # 新建权限组 / 新建模板
+      P: previous # 上一页
+      S: status # 页码状态显示
+      N: next # 下一页
+    
+    items:
+      filler:
+        material: GRAY_STAINED_GLASS_PANE
+      content:
+        material: BUNDLE
+      back:
+        material: ARROW
+      primary:
+        material: LIME_DYE
+      previous:
+        material: PLAYER_HEAD;B64;eyJ0ZXh0dXJlcyI6eyJTS0lOIjp7InVybCI6Imh0dHA6Ly90ZXh0dXJlcy5taW5lY3JhZnQubmV0L3RleHR1cmUvMWRiZWIwZmJjNWU2NjAxZmU1MDQ3MDJjYWZmZGFhYzBlOGVhMTllMTFiY2FkZmJlZTBkMThjODlmNDZiYzFmZCJ9fX0=
+      status:
+        material: PAPER
+      next:
+        material: PLAYER_HEAD;B64;eyJ0ZXh0dXJlcyI6eyJTS0lOIjp7InVybCI6Imh0dHA6Ly90ZXh0dXJlcy5taW5lY3JhZnQubmV0L3RleHR1cmUvZWI5Y2VjYzIxZDY3MGMxZmYyNzc4MTc2MjI1ZTI4NTBlMmVlMmY3Y2Y1NDEzYmIxNTY2N2Q5OGRiYjNjZjhiNSJ9fX0=
+      close:
+        material: BARRIER
+  # 权限组详情：重命名分组、设置分组权限、添加/查看组内成员、删除分组。
+  group-detail:
+    layout:
+    - 'B###I####'
+    - '#R#F#A#M#'
+    - '####H####'
+    symbols:
+      '#': filler # 占位装饰，不可点击
+      I: info # 权限组信息（不可点击）
+      R: rename # 重命名分组
+      F: flags # 设置分组权限
+      A: add-member # 添加成员到该分组
+      M: members # 查看组内成员
+      D: delete # 删除分组（当前布局未放置该字母）
+      B: back # 返回上一页
+      H: home # 回到主菜单
+    
+    items:
+      filler:
+        material: GRAY_STAINED_GLASS_PANE
+      info:
+        material: BUNDLE
+      rename:
+        material: NAME_TAG
+      flags:
+        material: REDSTONE_TORCH
+      add-member:
+        material: LIME_DYE
+      members:
+        material: PLAYER_HEAD
+      delete:
+        material: LAVA_BUCKET
+      back:
+        material: ARROW
+      home:
+        material: NETHER_STAR
+      close:
+        material: BARRIER
+  # 权限模板列表：查看、创建可重复使用的成员权限模板。
+  template-list:
+    required-elements:
+    - content
+    layout:
+    - 'B########'
+    - '#A******#'
+    - '#*******#'
+    - '#*******#'
+    - '#*******#'
+    - 'P###S###N'
+    symbols:
+      '#': filler # 占位装饰，不可点击
+      '*': content # 列表内容格，每格显示一个权限组 / 模板
+      B: back # 返回上一页
+      A: primary # 新建权限组 / 新建模板
+      P: previous # 上一页
+      S: status # 页码状态显示
+      N: next # 下一页
+    
+    items:
+      filler:
+        material: GRAY_STAINED_GLASS_PANE
+      content:
+        material: WRITABLE_BOOK
+      back:
+        material: ARROW
+      primary:
+        material: LIME_DYE
+      previous:
+        material: PLAYER_HEAD;B64;eyJ0ZXh0dXJlcyI6eyJTS0lOIjp7InVybCI6Imh0dHA6Ly90ZXh0dXJlcy5taW5lY3JhZnQubmV0L3RleHR1cmUvMWRiZWIwZmJjNWU2NjAxZmU1MDQ3MDJjYWZmZGFhYzBlOGVhMTllMTFiY2FkZmJlZTBkMThjODlmNDZiYzFmZCJ9fX0=
+      status:
+        material: PAPER
+      next:
+        material: PLAYER_HEAD;B64;eyJ0ZXh0dXJlcyI6eyJTS0lOIjp7InVybCI6Imh0dHA6Ly90ZXh0dXJlcy5taW5lY3JhZnQubmV0L3RleHR1cmUvZWI5Y2VjYzIxZDY3MGMxZmYyNzc4MTc2MjI1ZTI4NTBlMmVlMmY3Y2Y1NDEzYmIxNTY2N2Q5OGRiYjNjZjhiNSJ9fX0=
+      close:
+        material: BARRIER
+  # 权限模板详情：重命名模板、设置模板内的权限、删除模板。
+  template-detail:
+    layout:
+    - 'B###I####'
+    - '##R#F#D##'
+    - '####H####'
+    symbols:
+      '#': filler # 占位装饰，不可点击
+      I: info # 模板信息（不可点击）
+      R: rename # 重命名模板
+      F: flags # 设置模板内的权限
+      D: delete # 删除模板
+      B: back # 返回上一页
+      H: home # 回到主菜单
+    
+    items:
+      filler:
+        material: GRAY_STAINED_GLASS_PANE
+      info:
+        material: WRITABLE_BOOK
+      rename:
+        material: NAME_TAG
+      flags:
+        material: REDSTONE_TORCH
+      delete:
+        material: LAVA_BUCKET
+      back:
+        material: ARROW
+      home:
+        material: NETHER_STAR
+      close:
+        material: BARRIER
+  # 通用选择列表：用于挑选玩家（添加成员、转让领地）或挑选权限模板。
+  picker-list:
+    required-elements:
+    - content
+    layout:
+    - 'B########'
+    - '#*******#'
+    - '#*******#'
+    - '#*******#'
+    - '#*******#'
+    - 'P##Q#S##N'
+    symbols:
+      '#': filler # 占位装饰，不可点击
+      '*': content # 列表内容格，每格显示一名玩家 / 一个模板
+      B: back # 返回上一页
+      Q: search # 按名称搜索过滤
+      P: previous # 上一页
+      S: status # 页码状态显示
+      N: next # 下一页
+    
+    items:
+      filler:
+        material: GRAY_STAINED_GLASS_PANE
+      content:
+        material: PLAYER_HEAD
+      content-inside:
+        material: PLAYER_HEAD
+        glow: true
+      content-online:
+        material: PLAYER_HEAD
+        glow: true
+      back:
+        material: ARROW
+      search:
+        material: SPYGLASS
+      previous:
+        material: PLAYER_HEAD;B64;eyJ0ZXh0dXJlcyI6eyJTS0lOIjp7InVybCI6Imh0dHA6Ly90ZXh0dXJlcy5taW5lY3JhZnQubmV0L3RleHR1cmUvMWRiZWIwZmJjNWU2NjAxZmU1MDQ3MDJjYWZmZGFhYzBlOGVhMTllMTFiY2FkZmJlZTBkMThjODlmNDZiYzFmZCJ9fX0=
+      status:
+        material: PAPER
+      next:
+        material: PLAYER_HEAD;B64;eyJ0ZXh0dXJlcyI6eyJTS0lOIjp7InVybCI6Imh0dHA6Ly90ZXh0dXJlcy5taW5lY3JhZnQubmV0L3RleHR1cmUvZWI5Y2VjYzIxZDY3MGMxZmYyNzc4MTc2MjI1ZTI4NTBlMmVlMmY3Y2Y1NDEzYmIxNTY2N2Q5OGRiYjNjZjhiNSJ9fX0=
+      close:
+        material: BARRIER
+  # 复制类型选择：选择要从来源领地复制的内容（环境、访客、成员、分组）。
+  copy-type:
+    layout:
+    - 'B###I####'
+    - '#E#G#M#R#'
+    - '####H####'
+    symbols:
+      '#': filler # 占位装饰，不可点击
+      I: info # 复制说明（不可点击）
+      E: environment # 复制环境权限
+      G: guest # 复制访客权限
+      M: member # 复制成员
+      R: group # 复制权限组
+      B: back # 返回上一页
+      H: home # 回到主菜单
+    
+    items:
+      filler:
+        material: GRAY_STAINED_GLASS_PANE
+      info:
+        material: CHEST
+      environment:
+        material: OAK_SAPLING
+      guest:
+        material: IRON_DOOR
+      member:
+        material: PLAYER_HEAD
+      group:
+        material: BUNDLE
+      back:
+        material: ARROW
+      home:
+        material: NETHER_STAR
+      close:
+        material: BARRIER
+  # 通用确认界面：删除领地/分组/模板、移除成员、转让领地等危险操作前的二次确认。
+  confirm:
+    required-elements:
+    - confirm
+    - info
+    - cancel
+    layout:
+    - '#########'
+    - '##Y#I#N##'
+    - '#########'
+    symbols:
+      '#': filler # 占位装饰，不可点击
+      Y: confirm # 确认执行（绿色）
+      I: info # 操作说明（不可点击）
+      N: cancel # 取消（红色，返回上一页）
+    items:
+      filler:
+        material: GRAY_STAINED_GLASS_PANE
+      confirm:
+        material: LIME_CONCRETE
+      info:
+        material: PAPER
+      cancel:
+        material: RED_CONCRETE

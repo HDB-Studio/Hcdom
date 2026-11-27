@@ -1,0 +1,1477 @@
+# =============================================================================
+# Dominion permission settings definition
+# =============================================================================
+# This file is the single source of truth for permission structure and presets.
+# It is validated at startup; invalid boolean values or malformed entries are
+# rejected instead of being silently coerced.
+#
+# Display text precedence:
+#   `display-name` and `description` below are English fallbacks only.
+#   The active language file is the single runtime source for UI text:
+#     flags.<option-id>.display-name / .description
+#     flag-groups.<environment|privilege>.<group-id>.display-name / .description
+#   Language text is applied after this file, so localized names always win.
+#
+# Structure:
+#   schema-version      Integer schema revision of this file.
+#   defaults.type       Value type used when an option omits `type`.
+#   value-types         Reusable value types. Each defines `widget` (the UI
+#                       control) and `allowed-values` (the legal value range).
+#   categories          Permission categories. `flag-type` selects the runtime
+#                       flag registry (`environment` or `privilege`).
+#     groups            Ordered UI groups, matching the chest menu layout.
+#       options         Permission switches keyed by their stable flag id.
+#
+# Option fields:
+#   display-name        Fallback label; the active language file overrides it.
+#   description         Fallback lore; the active language file overrides it.
+#   type                Value type id from `value-types` (default: defaults.type).
+#   default             Preset boolean applied to new dominions. Must be one of
+#                       the type's `allowed-values`.
+#   enabled             Whether the option is offered in the UI (default: true).
+#   material            Bukkit Material used for the menu item.
+#   icon                Optional native sprite path (`namespace:atlas/sprite`).
+#
+# Adding a permission option only requires adding an entry below; the loader,
+# validator and chest UI pick it up without framework changes.
+#
+# Runtime value precedence:
+#   permissions.yml supplies the structure and presets.
+#   flags.yml keeps per-server default/enable overrides created by older
+#   versions or by administrators. Existing keys there win over `default`
+#   and `enabled`, so upgraded servers keep their previous behaviour.
+# =============================================================================
+schema-version: 1
+defaults:
+  type: boolean
+value-types:
+  boolean:
+    widget: toggle
+    allowed-values:
+    - true
+    - false
+categories:
+  environment:
+    flag-type: environment
+    display-name: Environment Permissions
+    description: World and creature behaviour rules applied to a dominion.
+    groups:
+      spawning:
+        display-name: Creature Spawning and Breeding
+        description: Natural spawning, spawn eggs, breeding and boss spawning.
+        material: SPAWNER
+        icon: minecraft:blocks/block/spawner
+        options:
+          animal_spawn:
+            display-name: Animal Spawn
+            description: Whether animals can spawn through natural or world-generated spawning (not breeding, spawners or spawn eggs).
+            type: boolean
+            default: true
+            enabled: true
+            material: COW_SPAWN_EGG
+            icon: minecraft:items/item/cow_spawn_egg
+          animal_breed:
+            display-name: Animal Breeding
+            description: Whether animal breeding can create offspring.
+            type: boolean
+            default: true
+            enabled: true
+            material: WHEAT
+            icon: minecraft:items/item/wheat
+          villager_spawn:
+            display-name: Villager Spawn
+            description: Whether villagers can spawn through natural or world-generated spawning (not breeding, spawners or spawn eggs).
+            type: boolean
+            default: true
+            enabled: true
+            material: VILLAGER_SPAWN_EGG
+            icon: minecraft:items/item/villager_spawn_egg
+          villager_spawn_egg:
+            display-name: Villager Spawn Egg
+            description: Whether villagers can be created with spawn eggs.
+            type: boolean
+            default: true
+            enabled: true
+            material: VILLAGER_SPAWN_EGG
+            icon: minecraft:items/item/villager_spawn_egg
+          villager_breed:
+            display-name: Villager Breeding
+            description: Whether villager breeding can create children.
+            type: boolean
+            default: true
+            enabled: true
+            material: BREAD
+            icon: minecraft:items/item/bread
+          monster_spawn:
+            display-name: Monster Spawn
+            description: Whether monsters can spawn through natural or world-generated spawning. Endermen, withers and the ender dragon use their own switches.
+            type: boolean
+            default: true
+            enabled: true
+            material: ZOMBIE_SPAWN_EGG
+            icon: minecraft:items/item/zombie_spawn_egg
+          monster_spawn_egg:
+            display-name: Monster Spawn Egg
+            description: Whether monsters can be created with spawn eggs.
+            type: boolean
+            default: true
+            enabled: true
+            material: ZOMBIE_SPAWN_EGG
+            icon: minecraft:items/item/zombie_spawn_egg
+          ender_man_spawn:
+            display-name: Enderman Spawn
+            description: Whether endermen can spawn. This switch is independent of monster spawning.
+            type: boolean
+            default: true
+            enabled: true
+            material: ENDERMAN_SPAWN_EGG
+            icon: minecraft:items/item/enderman_spawn_egg
+          wither_spawn:
+            display-name: Wither Spawn
+            description: Whether withers can spawn. Independent of monster spawning.
+            type: boolean
+            default: false
+            enabled: true
+            material: WITHER_SKELETON_SKULL
+            icon: minecraft:blocks/block/stone
+          dragon_spawn:
+            display-name: Ender Dragon Spawn
+            description: Whether the ender dragon can spawn. Independent of monster spawning.
+            type: boolean
+            default: true
+            enabled: true
+            material: ENDER_DRAGON_SPAWN_EGG
+            icon: minecraft:items/item/ender_dragon_spawn_egg
+      movement:
+        display-name: Creature Movement and Trampling
+        description: Creature movement, enderman teleportation and farmland trampling.
+        material: LEAD
+        icon: minecraft:items/item/lead
+        options:
+          animal_move:
+            display-name: Animal Move
+            description: Whether animals can move in dominion.
+            type: boolean
+            default: true
+            enabled: true
+            material: CHERRY_FENCE
+            icon: minecraft:blocks/block/cherry_planks
+          monster_move:
+            display-name: Monster Move
+            description: Whether monster can move in dominion.
+            type: boolean
+            default: true
+            enabled: true
+            material: CRIMSON_FENCE
+            icon: minecraft:blocks/block/crimson_planks
+          ender_man_teleport:
+            display-name: Enderman Teleport
+            description: Whether endermen can teleport.
+            type: boolean
+            default: false
+            enabled: true
+            material: ENDER_PEARL
+            icon: minecraft:items/item/ender_pearl
+          mob_trample:
+            display-name: Mob Trample Farmland
+            description: Whether non-player entities can trample farmland.
+            type: boolean
+            default: false
+            enabled: true
+            material: FARMLAND
+            icon: minecraft:blocks/block/farmland
+      block-changes:
+        display-name: Creature Damage
+        description: Blocks changed by creatures and explosions caused by creepers or withers.
+        material: ENDERMAN_SPAWN_EGG
+        icon: minecraft:items/item/enderman_spawn_egg
+        options:
+          ender_man_pickup_block:
+            display-name: Enderman Pick Up Block
+            description: Whether Endermen can pick up blocks.
+            type: boolean
+            default: false
+            enabled: true
+            material: ENDERMAN_SPAWN_EGG
+            icon: minecraft:items/item/enderman_spawn_egg
+          ender_man_place_block:
+            display-name: Enderman Place Block
+            description: Whether Endermen can place blocks.
+            type: boolean
+            default: false
+            enabled: true
+            material: ENDERMAN_SPAWN_EGG
+            icon: minecraft:items/item/enderman_spawn_egg
+          wither_break_block:
+            display-name: Wither Block Breaking
+            description: Whether a harmed wither can break blocks.
+            type: boolean
+            default: false
+            enabled: true
+            material: WITHER_SKELETON_SKULL
+            icon: minecraft:blocks/block/stone
+          dragon_break_block:
+            display-name: Ender Dragon Break Block
+            description: Whether ender dragon can break blocks.
+            type: boolean
+            default: false
+            enabled: true
+            material: ENDER_DRAGON_SPAWN_EGG
+            icon: minecraft:items/item/ender_dragon_spawn_egg
+          snow_golem_leave_trail:
+            display-name: Snow Golem Leave Trail
+            description: Whether snow golems can leave a trail of snow on the ground.
+            type: boolean
+            default: true
+            enabled: true
+            material: SNOWBALL
+            icon: minecraft:items/item/snowball
+          creeper_explode:
+            display-name: Creeper Explosion
+            description: Whether creeper explosions can destroy blocks or damage entities and decorative entities.
+            type: boolean
+            default: false
+            enabled: true
+            material: CREEPER_HEAD
+            icon: minecraft:blocks/block/stone
+          wither_explode:
+            display-name: Wither Explosion
+            description: Whether wither explosions can destroy blocks or damage entities and decorative entities.
+            type: boolean
+            default: false
+            enabled: true
+            material: NETHER_STAR
+            icon: minecraft:items/item/nether_star
+      creature-items:
+        display-name: Creature Damage and Items
+        description: Monsters harming players, mob drops and allay pick-ups.
+        material: SKELETON_SPAWN_EGG
+        icon: minecraft:items/item/skeleton_spawn_egg
+        options:
+          monster_damage:
+            display-name: Monster Kill Player
+            description: Whether monster can do harm to player.
+            type: boolean
+            default: true
+            enabled: true
+            material: SKELETON_SPAWN_EGG
+            icon: minecraft:items/item/skeleton_spawn_egg
+          mob_drop_item:
+            display-name: Mob Drop Item
+            description: Whether mob drop item when killed.
+            type: boolean
+            default: true
+            enabled: true
+            material: DIAMOND
+            icon: minecraft:items/item/diamond
+          allay_pickup_item:
+            display-name: Allay Pick Up Item
+            description: Whether allays can pick up dropped items.
+            type: boolean
+            default: true
+            enabled: true
+            material: ALLAY_SPAWN_EGG
+            icon: minecraft:items/item/allay_spawn_egg
+      decorations:
+        display-name: Decorative Entity Protection
+        description: Armor stands, hanging entities and cushions damaged by creatures or the environment.
+        material: ARMOR_STAND
+        icon: minecraft:items/item/armor_stand
+        options:
+          armor_stand_mob_damage:
+            display-name: Armor Stand Mob Damage
+            description: Whether non-player entities can damage armor stands.
+            type: boolean
+            default: false
+            enabled: true
+            material: ARMOR_STAND
+            icon: minecraft:items/item/armor_stand
+          hanging_entity_mob_damage:
+            display-name: Hanging Entity Mob Damage
+            description: Whether non-player entities can damage hanging entities.
+            type: boolean
+            default: false
+            enabled: true
+            material: ITEM_FRAME
+            icon: minecraft:items/item/item_frame
+          cushion_mob_damage:
+            display-name: Cushion Mob Damage
+            description: Whether mobs and their projectiles can break cushions.
+            type: boolean
+            default: false
+            enabled: true
+            material: WHITE_WOOL
+            icon: minecraft:blocks/block/white_wool
+          cushion_environment_break:
+            display-name: Cushion Environment Break
+            description: Whether fire, physics, pistons and non-player/non-mob projectiles can remove cushions. Known explosions use their own flags; lightning is not covered.
+            type: boolean
+            default: false
+            enabled: true
+            material: WHITE_WOOL
+            icon: minecraft:blocks/block/white_wool
+      explosions:
+        display-name: Explosions
+        description: Block, entity and decorative damage caused by TNT, end crystals, fireballs, fireworks, beds and respawn anchors.
+        material: TNT
+        icon: minecraft:blocks/block/tnt_side
+        options:
+          tnt_explode:
+            display-name: TNT Block Damage
+            description: Whether TNT explosions can destroy blocks.
+            type: boolean
+            default: false
+            enabled: true
+            material: TNT
+            icon: minecraft:blocks/block/tnt_side
+          ender_crystal_explode:
+            display-name: End Crystal Block Damage
+            description: Whether end crystal explosions can destroy blocks.
+            type: boolean
+            default: false
+            enabled: true
+            material: END_CRYSTAL
+            icon: minecraft:items/item/end_crystal
+          fireball_explode:
+            display-name: Fireball Block Damage
+            description: Whether fireball explosions can destroy blocks.
+            type: boolean
+            default: false
+            enabled: true
+            material: FIRE_CHARGE
+            icon: minecraft:items/item/fire_charge
+          bed_explode:
+            display-name: Bed Explosion Block Damage
+            description: Whether beds can explode and destroy blocks in this dominion.
+            type: boolean
+            default: false
+            enabled: true
+            material: RED_BED
+            icon: minecraft:blocks/block/red_bed_foot_east
+          anchor_explode:
+            display-name: Respawn Anchor Explosion Block Damage
+            description: Whether respawn anchors can explode and destroy blocks in this dominion.
+            type: boolean
+            default: false
+            enabled: true
+            material: RESPAWN_ANCHOR
+            icon: minecraft:blocks/block/respawn_anchor_top
+          tnt_damage_entity:
+            display-name: TNT Entity Damage
+            description: Whether TNT explosions can damage entities other than armor stands and hanging entities.
+            type: boolean
+            default: false
+            enabled: true
+            material: TNT
+            icon: minecraft:blocks/block/tnt_side
+          ender_crystal_damage_entity:
+            display-name: End Crystal Entity Damage
+            description: Whether end crystal explosions can damage entities other than armor stands and hanging entities.
+            type: boolean
+            default: false
+            enabled: true
+            material: END_CRYSTAL
+            icon: minecraft:items/item/end_crystal
+          fireball_damage_entity:
+            display-name: Fireball Entity Damage
+            description: Whether fireball explosions can damage entities other than armor stands and hanging entities.
+            type: boolean
+            default: false
+            enabled: true
+            material: FIRE_CHARGE
+            icon: minecraft:items/item/fire_charge
+          firework_damage_entity:
+            display-name: Firework Entity Damage
+            description: Whether fireworks can damage entities. Does not prevent firework effects or elytra boosting.
+            type: boolean
+            default: false
+            enabled: true
+            material: FIREWORK_ROCKET
+            icon: minecraft:items/item/firework_rocket
+          tnt_damage_armor_stand:
+            display-name: TNT Armor Stand Damage
+            description: Whether TNT explosions can damage armor stands.
+            type: boolean
+            default: false
+            enabled: true
+            material: TNT
+            icon: minecraft:blocks/block/tnt_side
+          ender_crystal_damage_armor_stand:
+            display-name: End Crystal Armor Stand Damage
+            description: Whether end crystal explosions can damage armor stands.
+            type: boolean
+            default: false
+            enabled: true
+            material: END_CRYSTAL
+            icon: minecraft:items/item/end_crystal
+          fireball_damage_armor_stand:
+            display-name: Fireball Armor Stand Damage
+            description: Whether fireball explosions can damage armor stands.
+            type: boolean
+            default: false
+            enabled: true
+            material: FIRE_CHARGE
+            icon: minecraft:items/item/fire_charge
+          tnt_damage_hanging_entity:
+            display-name: TNT Hanging Entity Damage
+            description: Whether TNT explosions can damage hanging entities.
+            type: boolean
+            default: false
+            enabled: true
+            material: TNT
+            icon: minecraft:blocks/block/tnt_side
+          ender_crystal_damage_hanging_entity:
+            display-name: End Crystal Hanging Entity Damage
+            description: Whether end crystal explosions can damage hanging entities.
+            type: boolean
+            default: false
+            enabled: true
+            material: END_CRYSTAL
+            icon: minecraft:items/item/end_crystal
+          fireball_damage_hanging_entity:
+            display-name: Fireball Hanging Entity Damage
+            description: Whether fireball explosions can damage hanging entities.
+            type: boolean
+            default: false
+            enabled: true
+            material: FIRE_CHARGE
+            icon: minecraft:items/item/fire_charge
+      fire:
+        display-name: Fire and Burning
+        description: Fire spread, block burning and heat damage.
+        material: FLINT_AND_STEEL
+        icon: minecraft:items/item/flint_and_steel
+        options:
+          fire_spread:
+            display-name: Fire Spread
+            description: Prevent fire spread in dominion.
+            type: boolean
+            default: false
+            enabled: true
+            material: FLINT_AND_STEEL
+            icon: minecraft:items/item/flint_and_steel
+          burn_block:
+            display-name: Burn Block
+            description: Whether blocks can burn.
+            type: boolean
+            default: false
+            enabled: true
+            material: FIRE_CHARGE
+            icon: minecraft:items/item/fire_charge
+          burn_entity_fire:
+            display-name: Burn Entity (Fire)
+            description: Whether entities other than players can burn or take fire damage.
+            type: boolean
+            default: true
+            enabled: true
+            material: CAMPFIRE
+            icon: minecraft:items/item/campfire
+          burn_entity_lava:
+            display-name: Burn Entity (Lava)
+            description: Whether entities other than players can take lava or hot-floor damage.
+            type: boolean
+            default: true
+            enabled: true
+            material: LAVA_BUCKET
+            icon: minecraft:items/item/lava_bucket
+      fluids:
+        display-name: Fluid Flow
+        description: External water and lava flowing into a dominion.
+        material: WATER_BUCKET
+        icon: minecraft:items/item/water_bucket
+        options:
+          flow_in_water:
+            display-name: Water Flow In
+            description: Whether external water can flow into this dominion.
+            type: boolean
+            default: false
+            enabled: true
+            material: WATER_BUCKET
+            icon: minecraft:items/item/water_bucket
+          flow_in_lava:
+            display-name: Lava Flow In
+            description: Whether external lava can flow into this dominion.
+            type: boolean
+            default: false
+            enabled: true
+            material: LAVA_BUCKET
+            icon: minecraft:items/item/lava_bucket
+      natural-changes:
+        display-name: Natural Changes
+        description: Gravity, ice, snow, decay and natural block changes.
+        material: GRASS_BLOCK
+        icon: minecraft:blocks/block/grass_block_side
+        options:
+          gravity_block:
+            display-name: Falling Block
+            description: Whether gravity block can fall in dominion (false will make them to item).
+            type: boolean
+            default: false
+            enabled: true
+            material: SAND
+            icon: minecraft:blocks/block/sand
+          ice_melt:
+            display-name: Ice Melt
+            description: Whether to allow ice to melt.
+            type: boolean
+            default: false
+            enabled: true
+            material: ICE
+            icon: minecraft:blocks/block/ice
+          ice_form_natural:
+            display-name: Natural Ice Form
+            description: Whether ice can form through natural environmental changes.
+            type: boolean
+            default: false
+            enabled: true
+            material: ICE
+            icon: minecraft:blocks/block/ice
+          ice_form_frost_walker:
+            display-name: Frost Walker Ice Form
+            description: Whether Frost Walker can create ice.
+            type: boolean
+            default: false
+            enabled: true
+            material: PACKED_ICE
+            icon: minecraft:blocks/block/packed_ice
+          snow_accumulation:
+            display-name: Snow Accumulation
+            description: Whether to allow snow accumulation.
+            type: boolean
+            default: false
+            enabled: true
+            material: SNOW
+            icon: minecraft:blocks/block/snow
+          snow_melt:
+            display-name: Snow Melt
+            description: Whether to allow snow to melt.
+            type: boolean
+            default: false
+            enabled: true
+            material: SNOW_BLOCK
+            icon: minecraft:blocks/block/stone
+          trample:
+            display-name: Player Trample Farmland
+            description: Whether players can trample farmland.
+            type: boolean
+            default: false
+            enabled: true
+            material: FARMLAND
+            icon: minecraft:blocks/block/farmland
+          decay:
+            display-name: Leaf Decay
+            description: Whether leaves can decay.
+            type: boolean
+            default: false
+            enabled: true
+            material: OAK_LEAVES
+            icon: minecraft:blocks/block/oak_leaves
+          nether_portal_create:
+            display-name: Automatic Nether Portal Creation
+            description: Whether paired Nether portal exits can be generated automatically in this dominion (not manual ignition or existing portal use).
+            type: boolean
+            default: false
+            enabled: true
+            material: OBSIDIAN
+            icon: minecraft:blocks/block/obsidian
+      mechanisms:
+        display-name: External Mechanisms
+        description: Hoppers, pistons and pressure-trigger behavior across dominion boundaries.
+        material: REDSTONE
+        icon: minecraft:items/item/redstone
+        options:
+          hopper_outside:
+            display-name: Hopper (Outside)
+            description: False to prevent outside hopper from sucking container in dominion.
+            type: boolean
+            default: false
+            enabled: true
+            material: HOPPER
+            icon: minecraft:items/item/hopper
+          piston_outside:
+            display-name: Piston
+            description: False to prevent piston from pushing/pulling blocks across dominion.
+            type: boolean
+            default: false
+            enabled: true
+            material: PISTON
+            icon: minecraft:blocks/block/piston_side
+          trig_pressure_proj:
+            display-name: Pressure Plate (Projectile)
+            description: When projectile (arrow/snowball) can trigger pressure plate.
+            type: boolean
+            default: false
+            enabled: true
+            material: BIRCH_PRESSURE_PLATE
+            icon: minecraft:blocks/block/birch_planks
+          trig_pressure_mob:
+            display-name: Pressure Plate (Mob)
+            description: Whether mob (player not included) can trigger pressure plate.
+            type: boolean
+            default: false
+            enabled: true
+            material: HEAVY_WEIGHTED_PRESSURE_PLATE
+            icon: minecraft:blocks/block/iron_block
+          trig_pressure_drop:
+            display-name: Pressure Plate (Dropping)
+            description: Whether dropping items can trigger pressure plate.
+            type: boolean
+            default: false
+            enabled: true
+            material: LIGHT_WEIGHTED_PRESSURE_PLATE
+            icon: minecraft:blocks/block/gold_block
+      visuals:
+        display-name: Visuals and Border
+        description: Border display and other dominion presentation settings.
+        material: BEACON
+        icon: minecraft:blocks/block/beacon
+        options:
+          show_border:
+            display-name: Show Border
+            description: Show dominion border to player when walking in.
+            type: boolean
+            default: true
+            enabled: true
+            material: BRICK_WALL
+            icon: minecraft:blocks/block/bricks
+  privilege:
+    flag-type: privilege
+    display-name: Player Privilege Permissions
+    description: Actions players may perform inside a dominion, shared by guest, member, group and template menus.
+    groups:
+      administration:
+        display-name: Administration
+        description: Dominion administration privileges.
+        material: NETHER_STAR
+        icon: minecraft:items/item/nether_star
+        options:
+          admin:
+            display-name: Administrator
+            description: Member with this flag can manage normal members and groups.
+            type: boolean
+            default: false
+            enabled: true
+            material: NETHER_STAR
+            icon: minecraft:items/item/nether_star
+          resize:
+            display-name: Resize Dominion
+            description: Member with this flag can resize dominion.
+            type: boolean
+            default: false
+            enabled: true
+            material: OAK_SIGN
+            icon: minecraft:items/item/oak_sign
+          rename_dominion:
+            display-name: Rename Dominion
+            description: Member with this flag can rename dominion.
+            type: boolean
+            default: false
+            enabled: true
+            material: NAME_TAG
+            icon: minecraft:items/item/name_tag
+      movement:
+        display-name: Movement
+        description: Movement and travel inside a dominion.
+        material: LEATHER_BOOTS
+        icon: minecraft:items/item/leather_boots
+        options:
+          move:
+            display-name: Player Move
+            description: Whether player can move in dominion.
+            type: boolean
+            default: true
+            enabled: true
+            material: LEATHER_BOOTS
+            icon: minecraft:items/item/leather_boots
+          teleport:
+            display-name: Teleportation
+            description: False means can't teleport to this dominion.
+            type: boolean
+            default: false
+            enabled: true
+            material: ENDER_EYE
+            icon: minecraft:items/item/ender_eye
+          fly:
+            display-name: Fly
+            description: NOT elytra fly, it's like creative mode fly.
+            type: boolean
+            default: false
+            enabled: true
+            material: ELYTRA
+            icon: minecraft:items/item/elytra
+          riding:
+            display-name: Riding
+            description: Whether can ride vehicle (boat, minecart, horse etc.).
+            type: boolean
+            default: false
+            enabled: true
+            material: SADDLE
+            icon: minecraft:items/item/saddle
+          ender_pearl:
+            display-name: End Pearl
+            description: Whether can throw ender pearl.
+            type: boolean
+            default: false
+            enabled: true
+            material: ENDER_PEARL
+            icon: minecraft:items/item/ender_pearl
+      building:
+        display-name: Building
+        description: Place and remove blocks, liquids, flower pots and fire.
+        material: BRICKS
+        icon: minecraft:blocks/block/bricks
+        options:
+          place:
+            display-name: Place Block
+            description: Whether normal blocks can be placed (not flower-pot contents).
+            type: boolean
+            default: false
+            enabled: true
+            material: GRASS_BLOCK
+            icon: minecraft:blocks/block/grass_block_side
+          break:
+            display-name: Break Block
+            description: Whether normal blocks can be removed (not flower-pot contents).
+            type: boolean
+            default: false
+            enabled: true
+            material: IRON_PICKAXE
+            icon: minecraft:items/item/iron_pickaxe
+          place_liquid:
+            display-name: Place Liquid
+            description: Whether water and lava can be placed.
+            type: boolean
+            default: false
+            enabled: true
+            material: WATER_BUCKET
+            icon: minecraft:items/item/water_bucket
+          break_liquid:
+            display-name: Collect Liquid
+            description: Whether water and lava can be collected.
+            type: boolean
+            default: false
+            enabled: true
+            material: BUCKET
+            icon: minecraft:items/item/bucket
+          place_flower_pot_content:
+            display-name: Place Flower Pot Content
+            description: Whether flowers and other contents can be placed into flower pots.
+            type: boolean
+            default: false
+            enabled: true
+            material: FLOWER_POT
+            icon: minecraft:blocks/block/flower_pot
+          break_flower_pot_content:
+            display-name: Break Flower Pot Content
+            description: Whether flowers and other contents can be removed from flower pots.
+            type: boolean
+            default: false
+            enabled: true
+            material: FLOWER_POT
+            icon: minecraft:blocks/block/flower_pot
+          flower_pot:
+            display-name: Flower Pot
+            description: Whether flower pots can be opened.
+            type: boolean
+            default: false
+            enabled: true
+            material: FLOWER_POT
+            icon: minecraft:blocks/block/flower_pot
+          ignite:
+            display-name: Ignite
+            description: Whether can ignite fire.
+            type: boolean
+            default: false
+            enabled: true
+            material: FLINT_AND_STEEL
+            icon: minecraft:items/item/flint_and_steel
+      decoration:
+        display-name: Decoration
+        description: Decorative entities and their contents.
+        material: ITEM_FRAME
+        icon: minecraft:items/item/item_frame
+        options:
+          place_armor_stand:
+            display-name: Place Armor Stand
+            description: Whether armor stands can be placed.
+            type: boolean
+            default: false
+            enabled: true
+            material: ARMOR_STAND
+            icon: minecraft:items/item/armor_stand
+          place_hanging_entity:
+            display-name: Place Hanging Entity
+            description: Whether hanging entities can be placed.
+            type: boolean
+            default: false
+            enabled: true
+            material: ITEM_FRAME
+            icon: minecraft:items/item/item_frame
+          armor_stand_direct_break:
+            display-name: Directly Break Armor Stand
+            description: Whether players can directly break armor stands.
+            type: boolean
+            default: false
+            enabled: true
+            material: ARMOR_STAND
+            icon: minecraft:items/item/armor_stand
+          armor_stand_projectile_break:
+            display-name: Projectile Break Armor Stand
+            description: Whether player-fired projectiles can break armor stands.
+            type: boolean
+            default: false
+            enabled: true
+            material: BOW
+            icon: minecraft:items/item/bow
+          hanging_entity_direct_break:
+            display-name: Directly Break Hanging Entity
+            description: Whether players can directly break hanging entities.
+            type: boolean
+            default: false
+            enabled: true
+            material: ITEM_FRAME
+            icon: minecraft:items/item/item_frame
+          hanging_entity_projectile_break:
+            display-name: Projectile Break Hanging Entity
+            description: Whether player-fired projectiles can break hanging entities.
+            type: boolean
+            default: false
+            enabled: true
+            material: BOW
+            icon: minecraft:items/item/bow
+          armor_stand_interactive:
+            display-name: Armor Stand Interaction
+            description: Whether equipment on armor stands can be changed.
+            type: boolean
+            default: false
+            enabled: true
+            material: ARMOR_STAND
+            icon: minecraft:items/item/armor_stand
+          item_frame_content:
+            display-name: Item Frame Content
+            description: Whether items can be inserted into or removed from item frames.
+            type: boolean
+            default: false
+            enabled: true
+            material: ITEM_FRAME
+            icon: minecraft:items/item/item_frame
+          item_frame_interactive:
+            display-name: Item Frame Interactive
+            description: Whether can interact with item frame (rotate item).
+            type: boolean
+            default: false
+            enabled: true
+            material: ITEM_FRAME
+            icon: minecraft:items/item/item_frame
+          cushion_place:
+            display-name: Cushion Place
+            description: Whether players can place cushions.
+            type: boolean
+            default: false
+            enabled: true
+            material: WHITE_WOOL
+            icon: minecraft:blocks/block/white_wool
+          cushion_break:
+            display-name: Cushion Break
+            description: Whether players can break cushions directly or with their projectiles.
+            type: boolean
+            default: false
+            enabled: true
+            material: WHITE_WOOL
+            icon: minecraft:blocks/block/white_wool
+      items:
+        display-name: Item Management
+        description: Pick up and drop items.
+        material: DIAMOND
+        icon: minecraft:items/item/diamond
+        options:
+          pick_up:
+            display-name: Pick Up Item
+            description: Whether player can pick up items in dominion.
+            type: boolean
+            default: true
+            enabled: true
+            material: DIAMOND_PICKAXE
+            icon: minecraft:items/item/diamond_pickaxe
+          drop_item:
+            display-name: Drop Item
+            description: Whether player can drop item in dominion.
+            type: boolean
+            default: true
+            enabled: true
+            material: IRON_INGOT
+            icon: minecraft:items/item/iron_ingot
+      mechanisms:
+        display-name: Access and Redstone
+        description: Doors, switches and redstone components.
+        material: LEVER
+        icon: minecraft:items/item/lever
+        options:
+          door:
+            display-name: Door
+            description: Whether can interact with normal doors.
+            type: boolean
+            default: false
+            enabled: true
+            material: OAK_DOOR
+            icon: minecraft:items/item/oak_door
+          trapdoor:
+            display-name: Trapdoor
+            description: Whether can interact with trapdoors.
+            type: boolean
+            default: false
+            enabled: true
+            material: OAK_TRAPDOOR
+            icon: minecraft:items/item/oak_trapdoor
+          fence_gate:
+            display-name: Fence Gate
+            description: Whether can interact with fence gates.
+            type: boolean
+            default: false
+            enabled: true
+            material: OAK_FENCE_GATE
+            icon: minecraft:items/item/oak_fence_gate
+          button:
+            display-name: Button
+            description: Whether can click button.
+            type: boolean
+            default: false
+            enabled: true
+            material: STONE_BUTTON
+            icon: minecraft:blocks/block/stone
+          lever:
+            display-name: Lever
+            description: Whether can switch lever.
+            type: boolean
+            default: false
+            enabled: true
+            material: LEVER
+            icon: minecraft:blocks/block/lever
+          pressure:
+            display-name: Pressure Plate (Player)
+            description: Whether player can trigger pressure plate.
+            type: boolean
+            default: false
+            enabled: true
+            material: STONE_PRESSURE_PLATE
+            icon: minecraft:blocks/block/stone
+          red_stone_powder:
+            display-name: Red Stone Powder
+            description: Whether can interact with red stone powder.
+            type: boolean
+            default: false
+            enabled: true
+            material: REDSTONE
+            icon: minecraft:items/item/redstone
+          repeater:
+            display-name: Repeater
+            description: Whether can change (interact with) repeater.
+            type: boolean
+            default: false
+            enabled: true
+            material: REPEATER
+            icon: minecraft:items/item/repeater
+          comparer:
+            display-name: Comparer
+            description: Whether can interact with comparer.
+            type: boolean
+            default: false
+            enabled: true
+            material: COMPARATOR
+            icon: minecraft:items/item/comparator
+          note_block:
+            display-name: Note Block
+            description: Whether can interact with note block.
+            type: boolean
+            default: false
+            enabled: true
+            material: NOTE_BLOCK
+            icon: minecraft:blocks/block/note_block
+      containers:
+        display-name: Containers
+        description: Openable storage containers and processing blocks.
+        material: CHEST
+        icon: minecraft:chests/entity/chest/normal
+        options:
+          chest:
+            display-name: Chest
+            description: Whether chests can be opened.
+            type: boolean
+            default: false
+            enabled: true
+            material: CHEST
+            icon: minecraft:chests/entity/chest/normal
+          barrel:
+            display-name: Barrel
+            description: Whether barrels can be opened.
+            type: boolean
+            default: false
+            enabled: true
+            material: BARREL
+            icon: minecraft:blocks/block/barrel_side
+          shulker_box:
+            display-name: Shulker Box
+            description: Whether shulker boxes can be opened.
+            type: boolean
+            default: false
+            enabled: true
+            material: SHULKER_BOX
+            icon: minecraft:blocks/block/shulker_box
+          copper_chest:
+            display-name: Copper Chest
+            description: Whether copper chests can be opened.
+            type: boolean
+            default: false
+            enabled: true
+            material: CHEST
+            icon: minecraft:chests/entity/chest/normal
+          shelf:
+            display-name: Shelf
+            description: Whether shelves can be opened.
+            type: boolean
+            default: false
+            enabled: true
+            material: BOOKSHELF
+            icon: minecraft:blocks/block/chiseled_bookshelf_side
+          bookshelf:
+            display-name: Chiseled Bookshelf
+            description: Whether can interact with chiseled bookshelf.
+            type: boolean
+            default: false
+            enabled: true
+            material: CHISELED_BOOKSHELF
+            icon: minecraft:blocks/block/chiseled_bookshelf_side
+          hopper:
+            display-name: Hopper
+            description: Whether hoppers can be opened.
+            type: boolean
+            default: false
+            enabled: true
+            material: HOPPER
+            icon: minecraft:items/item/hopper
+          dropper:
+            display-name: Dropper
+            description: Whether droppers can be opened.
+            type: boolean
+            default: false
+            enabled: true
+            material: DROPPER
+            icon: minecraft:blocks/block/dropper_front
+          dispenser:
+            display-name: Dispenser
+            description: Whether dispensers can be opened.
+            type: boolean
+            default: false
+            enabled: true
+            material: DISPENSER
+            icon: minecraft:blocks/block/dispenser_front
+          furnace:
+            display-name: Furnace
+            description: Whether furnaces can be opened.
+            type: boolean
+            default: false
+            enabled: true
+            material: FURNACE
+            icon: minecraft:blocks/block/furnace_front
+          blast_furnace:
+            display-name: Blast Furnace
+            description: Whether blast furnaces can be opened.
+            type: boolean
+            default: false
+            enabled: true
+            material: BLAST_FURNACE
+            icon: minecraft:blocks/block/blast_furnace_front
+          smoker:
+            display-name: Smoker
+            description: Whether smokers can be opened.
+            type: boolean
+            default: false
+            enabled: true
+            material: SMOKER
+            icon: minecraft:blocks/block/smoker_front
+      workstations:
+        display-name: Workstations
+        description: Crafting, utility and information blocks.
+        material: CRAFTING_TABLE
+        icon: minecraft:blocks/block/crafting_table_side
+        options:
+          craft:
+            display-name: Crafting Table
+            description: Whether can use crafting table.
+            type: boolean
+            default: false
+            enabled: true
+            material: CRAFTING_TABLE
+            icon: minecraft:blocks/block/crafting_table_side
+          crafter:
+            display-name: Crafter
+            description: Whether can interact with crafter (1.21).
+            type: boolean
+            default: false
+            enabled: true
+            material: CRAFTING_TABLE
+            icon: minecraft:blocks/block/crafting_table_side
+          anvil:
+            display-name: Anvil
+            description: Whether can use anvil.
+            type: boolean
+            default: false
+            enabled: true
+            material: ANVIL
+            icon: minecraft:blocks/block/anvil
+          enchant:
+            display-name: Enchant Table
+            description: Whether can use enchant table.
+            type: boolean
+            default: false
+            enabled: true
+            material: ENCHANTING_TABLE
+            icon: minecraft:blocks/block/enchanting_table_side
+          brew:
+            display-name: Brewing Stand
+            description: Whether can use brewing stand.
+            type: boolean
+            default: false
+            enabled: true
+            material: BREWING_STAND
+            icon: minecraft:items/item/brewing_stand
+          beacon:
+            display-name: Beacon
+            description: Whether can interact with beacon.
+            type: boolean
+            default: false
+            enabled: true
+            material: BEACON
+            icon: minecraft:blocks/block/beacon
+          jukebox:
+            display-name: Jukebox
+            description: Whether can interact with jukebox.
+            type: boolean
+            default: false
+            enabled: true
+            material: JUKEBOX
+            icon: minecraft:blocks/block/jukebox_side
+          lectern:
+            display-name: Lectern
+            description: Whether can interact with lectern.
+            type: boolean
+            default: false
+            enabled: true
+            material: LECTERN
+            icon: minecraft:blocks/block/lectern_front
+          edit_sign:
+            display-name: Edit Sign
+            description: Whether can edit sign.
+            type: boolean
+            default: false
+            enabled: true
+            material: OAK_SIGN
+            icon: minecraft:items/item/oak_sign
+      rest:
+        display-name: Rest and Respawn
+        description: Beds, respawn anchors and dragon eggs.
+        material: RED_BED
+        icon: minecraft:blocks/block/red_bed_foot_east
+        options:
+          bed:
+            display-name: Bed
+            description: Weather can sleep in bed (set spawn point).
+            type: boolean
+            default: false
+            enabled: true
+            material: RED_BED
+            icon: minecraft:blocks/block/red_bed_foot_east
+          anchor:
+            display-name: Respawn Anchor
+            description: Weather can set/use respawn anchor.
+            type: boolean
+            default: false
+            enabled: true
+            material: RESPAWN_ANCHOR
+            icon: minecraft:blocks/block/respawn_anchor_top
+          dragon_egg:
+            display-name: Dragon Egg
+            description: Whether can interact with dragon egg.
+            type: boolean
+            default: false
+            enabled: true
+            material: DRAGON_EGG
+            icon: minecraft:blocks/block/dragon_egg
+      vehicles:
+        display-name: Vehicles
+        description: Create and destroy vehicles.
+        material: MINECART
+        icon: minecraft:items/item/minecart
+        options:
+          vehicle_spawn:
+            display-name: Vehicle Spawn
+            description: Whether can spawn vehicle (boat, minecart).
+            type: boolean
+            default: false
+            enabled: true
+            material: MINECART
+            icon: minecraft:items/item/minecart
+          vehicle_destroy:
+            display-name: Vehicle Destroy
+            description: Whether can destroy vehicle (boat, minecart).
+            type: boolean
+            default: false
+            enabled: true
+            material: IRON_AXE
+            icon: minecraft:items/item/iron_axe
+      farming:
+        display-name: Farming
+        description: Crops, trees, beekeeping and food.
+        material: WHEAT
+        icon: minecraft:items/item/wheat
+        options:
+          harvest:
+            display-name: Harvest
+            description: Whether player can harvest crops.
+            type: boolean
+            default: false
+            enabled: true
+            material: WHEAT
+            icon: minecraft:items/item/wheat
+          sowing:
+            display-name: Sowing
+            description: Whether crops can be planted.
+            type: boolean
+            default: false
+            enabled: true
+            material: WHEAT_SEEDS
+            icon: minecraft:items/item/wheat_seeds
+          fertilizer:
+            display-name: Fertilizer
+            description: Whether bone meal and other fertilizer can be used.
+            type: boolean
+            default: false
+            enabled: true
+            material: BONE_MEAL
+            icon: minecraft:items/item/bone_meal
+          plant_tree:
+            display-name: Plant Tree
+            description: Whether saplings and similar tree plants can be planted.
+            type: boolean
+            default: false
+            enabled: true
+            material: OAK_SAPLING
+            icon: minecraft:blocks/block/oak_sapling
+          honey:
+            display-name: Honey
+            description: Whether can interact with hive (to get honey).
+            type: boolean
+            default: false
+            enabled: true
+            material: HONEY_BOTTLE
+            icon: minecraft:items/item/honey_bottle
+          cake:
+            display-name: Cake
+            description: Whether can eat cake.
+            type: boolean
+            default: false
+            enabled: true
+            material: CAKE
+            icon: minecraft:items/item/cake
+      creature-care:
+        display-name: Creature Care and Trading
+        description: Feed, shear, leash, dye and trade with creatures.
+        material: SADDLE
+        icon: minecraft:items/item/saddle
+        options:
+          feed:
+            display-name: Feed Animal
+            description: Whether can feed animals.
+            type: boolean
+            default: false
+            enabled: true
+            material: WHEAT
+            icon: minecraft:items/item/wheat
+          shear:
+            display-name: Shear
+            description: Whether can cut wool from sheep.
+            type: boolean
+            default: false
+            enabled: true
+            material: SHEARS
+            icon: minecraft:items/item/shears
+          leash:
+            display-name: Leash
+            description: Whether to allow leashing animals/mobs/entities.
+            type: boolean
+            default: false
+            enabled: true
+            material: LEAD
+            icon: minecraft:items/item/lead
+          dye:
+            display-name: Dye
+            description: What can dye (sheep, dog collar, cat collar).
+            type: boolean
+            default: false
+            enabled: true
+            material: LIGHT_BLUE_DYE
+            icon: minecraft:items/item/light_blue_dye
+          trade:
+            display-name: Villager Trade
+            description: Whether can trade with villager.
+            type: boolean
+            default: false
+            enabled: true
+            material: EMERALD
+            icon: minecraft:items/item/emerald
+      projectiles:
+        display-name: Projectiles
+        description: Launch and use projectiles.
+        material: BOW
+        icon: minecraft:items/item/bow
+        options:
+          projectile_charge:
+            display-name: Charge Bow or Crossbow
+            description: Whether players can charge bows and crossbows.
+            type: boolean
+            default: false
+            enabled: true
+            material: BOW
+            icon: minecraft:items/item/bow
+          arrow_launch:
+            display-name: Launch Arrow
+            description: Whether players can launch arrows.
+            type: boolean
+            default: false
+            enabled: true
+            material: ARROW
+            icon: minecraft:items/item/arrow
+          arrow_hit:
+            display-name: Arrow Impact
+            description: Whether player-fired arrows can impact blocks or entities.
+            type: boolean
+            default: false
+            enabled: true
+            material: ARROW
+            icon: minecraft:items/item/arrow
+          arrow_damage:
+            display-name: Arrow Damage
+            description: Whether player-fired arrows can damage entities.
+            type: boolean
+            default: false
+            enabled: true
+            material: ARROW
+            icon: minecraft:items/item/arrow
+          trident_launch:
+            display-name: Launch Trident
+            description: Whether players can launch tridents.
+            type: boolean
+            default: false
+            enabled: true
+            material: TRIDENT
+            icon: minecraft:items/item/trident
+          trident_hit:
+            display-name: Trident Impact
+            description: Whether player-fired tridents can impact blocks or entities.
+            type: boolean
+            default: false
+            enabled: true
+            material: TRIDENT
+            icon: minecraft:items/item/trident
+          fireball_launch:
+            display-name: Launch Fireball
+            description: Whether players can launch fireballs.
+            type: boolean
+            default: false
+            enabled: true
+            material: FIRE_CHARGE
+            icon: minecraft:items/item/fire_charge
+          fireball_hit:
+            display-name: Fireball Impact
+            description: Whether player-fired fireballs can impact blocks or entities.
+            type: boolean
+            default: false
+            enabled: true
+            material: FIRE_CHARGE
+            icon: minecraft:items/item/fire_charge
+          wind_charge_launch:
+            display-name: Launch Wind Charge
+            description: Whether players can launch wind charges.
+            type: boolean
+            default: false
+            enabled: true
+            material: FIRE_CHARGE
+            icon: minecraft:items/item/fire_charge
+          wind_charge_hit:
+            display-name: Wind Charge Impact
+            description: Whether player-fired wind charges can impact blocks or entities.
+            type: boolean
+            default: false
+            enabled: true
+            material: FIRE_CHARGE
+            icon: minecraft:items/item/fire_charge
+          wind_charge_explode:
+            display-name: Wind Charge Explosion
+            description: Whether player-fired wind charges can explode.
+            type: boolean
+            default: false
+            enabled: true
+            material: FIRE_CHARGE
+            icon: minecraft:items/item/fire_charge
+          egg:
+            display-name: Throw Egg
+            description: Whether can throw egg.
+            type: boolean
+            default: false
+            enabled: true
+            material: EGG
+            icon: minecraft:items/item/egg
+          hook:
+            display-name: Hook
+            description: Whether can use fishing rod.
+            type: boolean
+            default: false
+            enabled: true
+            material: FISHING_ROD
+            icon: minecraft:items/item/fishing_rod
+      combat:
+        display-name: Combat
+        description: Combat, raids and entity damage.
+        material: DIAMOND_SWORD
+        icon: minecraft:items/item/diamond_sword
+        options:
+          pvp:
+            display-name: PVP
+            description: Damage between players.
+            type: boolean
+            default: false
+            enabled: true
+            material: DIAMOND_SWORD
+            icon: minecraft:items/item/diamond_sword
+          monster_killing:
+            display-name: Monster Killing
+            description: Whether can do harm to monsters.
+            type: boolean
+            default: false
+            enabled: true
+            material: IRON_SWORD
+            icon: minecraft:items/item/iron_sword
+          animal_killing:
+            display-name: Animal Killing
+            description: Whether can do harm to animals.
+            type: boolean
+            default: false
+            enabled: true
+            material: COOKED_BEEF
+            icon: minecraft:items/item/cooked_beef
+          villager_killing:
+            display-name: Villager Killing
+            description: Whether can do harm to villager.
+            type: boolean
+            default: false
+            enabled: true
+            material: WOODEN_SWORD
+            icon: minecraft:items/item/wooden_sword
+          raid:
+            display-name: Raid
+            description: Whether can trigger raid.
+            type: boolean
+            default: false
+            enabled: true
+            material: IRON_AXE
+            icon: minecraft:items/item/iron_axe

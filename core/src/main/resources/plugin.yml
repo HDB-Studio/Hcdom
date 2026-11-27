@@ -1,0 +1,30 @@
+name: hcdom
+version: @version@
+main: cn.lunadeer.dominion.Dominion
+api-version: '1.20'
+folia-supported: true
+libraries: [ ]
+# Old add-ons usually declare "depend: [Dominion]"; Paper resolves that to hcdom via this list.
+provides:
+  - Dominion
+softdepend:
+  - Vault
+  - PlaceholderAPI
+  - WorldGuard
+commands:
+  hcdom:
+    description: hcdom plugin command
+    usage: /hcdom <cmd>
+permissions:
+  hcdom.admin:
+    description: Administrator permissions for hcdom plugin
+    default: op
+  hcdom.default:
+    description: Default user permissions for hcdom plugin
+    default: true
+  dominion.admin:
+    description: Legacy administrator permissions (kept for compatibility)
+    default: op
+  dominion.default:
+    description: Legacy default user permissions (kept for compatibility)
+    default: true

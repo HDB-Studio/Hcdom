@@ -1,0 +1,81 @@
+# =============================================================================
+# 领地图标预设列表（icon-presets.yml）
+#
+# 玩家点击「领地图标」后，先进入本文件定义的预设物品页；
+# 预设页顶部的「自定义物品」按钮才会进入原有的背包 / 世界取方块页面。
+#
+# 每条预设支持两种写法，二选一：
+#
+# 1) 原版物品
+#      - id: grass                  # 标识，仅用于日志排查
+#        material: GRASS_BLOCK      # Bukkit Material，必填
+#        amount: 1                  # 数量 1-64，可选
+#        display-name: "<green>草地" # 可选，支持 MiniMessage 与 & 颜色代码
+#        lore:                      # 可选
+#          - "<gray>说明文字"
+#        custom-model-data: 10001    # 可选，资源包模型数据
+#        model.path: minecraft:block/grass_block   # 可选，1.21.4+ 物品模型
+#        glow: false                 # 可选，是否显示附魔光泽
+#        enchantments:               # 可选
+#          unbreaking: 1
+#
+# 2) CraftEngine 自定义物品（完整保留 CE 的名称 / 模型 / 附魔 / 属性 / lore）
+#      - id: ce-example
+#        craft-engine: "playertools:tag_admin"   # CE 物品 ID：命名空间:物品名
+#        material: PAPER                          # 可选：CE 不可用时的回退物品
+#
+# 说明
+#   * 未安装 CraftEngine 或物品 ID 不存在时，会记录一条警告并回退到 material；
+#     两者都没有配置则跳过该条目。
+#   * 预设物品与自定义物品使用同一套渲染逻辑，点击后都是把该物品完整设为领地图标。
+#   * 本文件支持热更新：保存后重新打开菜单即生效，无需重启或重新编译。
+#   * 每页显示 27 个预设（3 行 × 9 格），更多预设可用底部左右箭头翻页。
+# =============================================================================
+schema-version: 1
+presets:
+  - id: grass
+    material: GRASS_BLOCK
+    display-name: 草地
+  - id: stone
+    material: STONE
+    display-name: 石头
+  - id: oak-log
+    material: OAK_LOG
+    display-name: 橡木原木
+  - id: oak-planks
+    material: OAK_PLANKS
+    display-name: 橡木木板
+  - id: bricks
+    material: BRICKS
+    display-name: 红砖块
+  - id: quartz
+    material: QUARTZ_BLOCK
+    display-name: 石英块
+  - id: gold
+    material: GOLD_BLOCK
+    display-name: 金块
+  - id: diamond
+    material: DIAMOND_BLOCK
+    display-name: 钻石块
+  - id: emerald
+    material: EMERALD_BLOCK
+    display-name: 绿宝石块
+  - id: amethyst
+    material: AMETHYST_BLOCK
+    display-name: 紫水晶块
+  - id: beacon
+    material: BEACON
+    display-name: 信标
+  - id: netherrack
+    material: NETHERRACK
+    display-name: 下界岩
+  - id: end-stone
+    material: END_STONE
+    display-name: 末地石
+  - id: obsidian
+    material: OBSIDIAN
+    display-name: 黑曜石
+# CraftEngine 示例（按需取消注释并改成服务器上真实存在的物品 ID）：
+#  - id: ce-example
+#    craft-engine: "playertools:tag_admin"
+#    material: PAPER

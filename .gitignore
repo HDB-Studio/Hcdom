@@ -1,0 +1,100 @@
+# ---------------------------------------------------------------------------
+# Hcdom .gitignore
+# Java / Maven / Gradle Minecraft plugin
+# ---------------------------------------------------------------------------
+
+# Build output
+target/
+build/
+out/
+bin/
+dist/
+reports/
+*.class
+*.jar
+*.war
+*.ear
+*.nar
+!gradle-wrapper.jar
+# Binary compatibility test fixtures are source resources, not build output.
+!core/src/test/resources/**/*.jar
+
+# Gradle
+.gradle/
+gradle-app.setting
+.gradletasknamecache
+
+# Maven
+pom.xml.tag
+pom.xml.releaseBackup
+pom.xml.versionsBackup
+pom.xml.next
+release.properties
+dependency-reduced-pom.xml
+buildNumber.properties
+.flattened-pom.xml
+.mvn/timing.properties
+.mvn/wrapper/maven-wrapper.jar
+
+# IDE / editor
+.idea/
+*.iml
+*.ipr
+*.iws
+.vscode/
+.settings/
+.classpath
+.project
+*.launch
+.factorypath
+
+# Operating system
+.DS_Store
+.AppleDouble
+.LSOverride
+._*
+Thumbs.db
+Thumbs.db:encryptable
+ehthumbs.db
+ehthumbs_vista.db
+Desktop.ini
+[Dd]esktop.ini
+$RECYCLE.BIN/
+*.lnk
+
+# Logs and crash dumps
+*.log
+logs/
+hs_err_pid*
+replay_pid*
+*.stackdump
+
+# Runtime server data
+run/
+runs/
+plugins/
+world/
+world_*/
+*.db
+*.sqlite
+*.sqlite3
+
+# Local secrets and local configuration
+.env
+.env.*
+secrets/
+*.pem
+*.key
+*.p12
+*.keystore
+
+# Local tooling state
+.aoci/
+aoci.txt
+aoci.*.txt
+AGENTS.md.backup.*
+.trae-html-share-packages/
+.superpowers/
+
+# Auto-generated version file
+version.properties

@@ -1,0 +1,116 @@
+package cn.lunadeer.dominion.utils.VaultConnect;
+
+import cn.lunadeer.dominion.configuration.Language;
+import cn.lunadeer.dominion.utils.XLogger;
+import cn.lunadeer.dominion.utils.configuration.ConfigurationPart;
+import org.bukkit.entity.Player;
+import org.bukkit.event.EventHandler;
+import org.bukkit.event.EventPriority;
+import org.bukkit.event.Listener;
+import org.bukkit.event.server.ServiceRegisterEvent;
+import org.bukkit.plugin.Plugin;
+import org.bukkit.plugin.java.JavaPlugin;
+
+import static cn.lunadeer.dominion.utils.Misc.formatString;
+
+public class VaultConnect implements Listener {
+
+    public static class VaultConnectText extends ConfigurationPart {
+        public String vaultUnavailable = "Vault not available, please install Vault or VaultUnlock to use economy features.";
+        public String economyUnavailable = "Economy plugin not found, you need to install one Economy plugin to use economy features.";
+        public String insufficientFunds = "Insufficient money, need {0} {1}, but only have {2} {1}.";
+        public String withdrawFailed = "Withdraw failed ({0} {1}), the economy provider rejected this transaction.";
+        public String depositFailed = "Refund failed ({0} {1}), the economy provider rejected this transaction.";
+        public String invalidAmount = "Invalid transaction amount {0}; the economy request was not sent.";
+    }
+
+    public static VaultConnect instance;
+    private VaultInterface vaultInstance = null;
+    private final JavaPlugin plugin;
+
+    public VaultConnect(JavaPlugin plugin) {
+        this.plugin = plugin;
+        instance = this;
+        plugin.getServer().getPluginManager().registerEvents(this, plugin);
+    }
+
+    @EventHandler(priority = EventPriority.HIGHEST)
+    public void onEnable(ServiceRegisterEvent event) {
+    }
+
+    private void assertEconomy() throws Exception {
+        if (vaultInstance == null) {
+            Plugin vaultPlugin = this.plugin.getServer().getPluginManager().getPlugin("Vault");
+            if (vaultPlugin == null) {
+                throw new Exception(Language.vaultConnectText.vaultUnavailable);
+            }
+            if (vaultPlugin.getDescription().getAuthors().contains("creatorfromhell")) {
+                vaultInstance = new Vault2();
+            } else {
+                vaultInstance = new Vault();
+            }
+            if (!vaultInstance.init(plugin)) {
+                vaultInstance = null;
+                throw new Exception(Language.vaultConnectText.economyUnavailable);
+            }
+        }
+        XLogger.debug("Vault connected.");
+    }
+
+    public String currencyNamePlural() throws Exception {
+        assertEconomy();
+        return vaultInstance.currencyNamePlural();
+    }
+
+    public String currencyNameSingular() throws Exception {
+        assertEconomy();
+        return vaultInstance.currencyNameSingular();
+    }
+
+    /**
+     * Withdraws money, failing the caller when the provider does not confirm the transaction.
+     * <p>
+     * The balance pre-check only produces a friendlier message; the provider response is the
+     * authoritative result, so a rejected transaction never counts as paid.
+     */
+    public void withdrawPlayer(Player player, double amount) throws Exception {
+        assertEconomy();
+        if (!Double.isFinite(amount) || amount <= 0) {
+            throw new Exception(formatString(Language.vaultConnectText.invalidAmount, amount));
+        }
+        double balance = getBalance(player);
+        if (amount > balance) {
+            throw new Exception(formatString(Language.vaultConnectText.insufficientFunds, amount, currencyNamePlural(), balance));
+        }
+        if (!vaultInstance.withdrawPlayer(player, amount)) {
+            throw new Exception(formatString(Language.vaultConnectText.withdrawFailed, amount, currencyNamePlural()));
+        }
+    }
+
+    /**
+     * Deposits money, failing the caller when the provider does not confirm the transaction.
+     */
+    public void depositPlayer(Player player, double amount) throws Exception {
+        assertEconomy();
+        if (!Double.isFinite(amount) || amount <= 0) {
+            throw new Exception(formatString(Language.vaultConnectText.invalidAmount, amount));
+        }
+        if (!vaultInstance.depositPlayer(player, amount)) {
+            throw new Exception(formatString(Language.vaultConnectText.depositFailed, amount, currencyNamePlural()));
+        }
+    }
+
+    public double getBalance(Player player) throws Exception {
+        assertEconomy();
+        return vaultInstance.getBalance(player);
+    }
+
+    private static boolean foundClass(String className) {
+        try {
+            Class.forName(className);
+            return true;
+        } catch (ClassNotFoundException e) {
+            return false;
+        }
+    }
+}

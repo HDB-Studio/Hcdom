@@ -1,0 +1,949 @@
+# Cushion protection and groups contributed by Codex.
+# Resize validation and explosion protection messages contributed by Codex.
+# Automatic Nether portal creation text contributed by Codex.
+flags:
+  cushion_place:
+    display-name: 放置坐垫
+    description: 是否允许玩家放置坐垫。
+  cushion_break:
+    display-name: 拆除坐垫
+    description: 是否允许玩家直接或使用玩家发射的弹射物拆除坐垫。
+  cushion_mob_damage:
+    display-name: 生物破坏坐垫
+    description: 是否允许生物直接或使用生物发射的弹射物破坏坐垫。
+  cushion_environment_break:
+    display-name: 环境移除坐垫
+    description: 是否允许火、支撑变化、活塞及非玩家非生物来源的弹射物移除坐垫。已识别的爆炸由对应权限控制；不覆盖雷击。
+  animal_spawn:
+    display-name: 动物生成
+    description: 是否允许通过自然或世界机制生成动物（不包括繁殖和刷怪蛋）。
+  animal_move:
+    display-name: 动物移动
+    description: 是否允许动物在领地内移动。
+  villager_spawn:
+    display-name: 村民生成
+    description: 是否允许通过自然或世界机制生成村民（不包括繁殖和刷怪蛋）。
+  monster_spawn:
+    display-name: 怪物生成
+    description: 是否允许通过自然或世界机制生成怪物（不包括末影人、凋灵与末影龙）。
+  monster_move:
+    display-name: 怪物移动
+    description: 是否允许怪物在领地内移动。
+  monster_damage:
+    display-name: 怪物伤害玩家
+    description: 是否允许怪物伤害玩家。
+  allay_pickup_item:
+    display-name: 悦灵拾取物品
+    description: 是否允许悦灵拾取掉落的物品。
+  snow_golem_leave_trail:
+    display-name: 雪傀儡积雪
+    description: 是否允许雪傀儡在地面留下积雪。
+  ender_man:
+    display-name: 末影人方块移动
+    description: 是否允许末影人拾取或放置方块。
+  tnt_explode:
+    display-name: TNT 破坏方块
+    description: 是否允许 TNT 爆炸破坏方块。
+  wither_spawn:
+    display-name: 凋灵生成
+    description: 是否允许凋灵生成（独立于怪物生成开关）。
+  dragon_spawn:
+    display-name: 末影龙生成
+    description: 是否允许末影龙生成（独立于怪物生成开关）。
+  creeper_explode:
+    display-name: 苦力怕爆炸
+    description: 是否允许苦力怕爆炸破坏方块、伤害实体与装饰实体。
+  dragon_break_block:
+    display-name: 末影龙破坏方块
+    description: 是否允许末影龙破坏方块。
+  nether_portal_create:
+    display-name: 下界传送门自动生成
+    description: 是否允许跨维度穿过下界传送门时，在领地内自动生成配对出口（不影响手动点火和已有传送门使用）。
+  fire_spread:
+    display-name: 火焰蔓延
+    description: 阻止火焰在领地内蔓延。
+  burn_block:
+    display-name: 方块燃烧
+    description: 是否允许方块燃烧。
+  burn_entity:
+    display-name: 实体燃烧
+    description: 是否允许实体燃烧或受到高温伤害（不包括玩家）。
+  flow_in_protection:
+    display-name: 液体流入
+    description: 防止外部水流/岩浆流入领地。
+  gravity_block:
+    display-name: 掉落方块
+    description: 是否允许受重力影响的方块在领地内下落（关闭后会变为掉落物）。
+  ice_melt:
+    display-name: 冰融化
+    description: 是否允许冰融化。
+  ice_form:
+    display-name: 结冰
+    description: 是否允许形成冰（会阻止冰霜行者）。
+  snow_accumulation:
+    display-name: 积雪堆积
+    description: 是否允许积雪堆积。
+  snow_melt:
+    display-name: 积雪融化
+    description: 是否允许积雪融化。
+  trample:
+    display-name: 玩家踩踏耕地
+    description: 是否允许玩家踩踏耕地。
+  decay:
+    display-name: 树叶腐烂
+    description: 是否允许树叶腐烂。
+  hopper_outside:
+    display-name: 漏斗（外部）
+    description: 关闭后可阻止外部漏斗吸取领地内容器的物品。
+  piston_outside:
+    display-name: 活塞
+    description: 关闭后可阻止活塞跨领地推动/拉动方块。
+  trig_pressure_proj:
+    display-name: 压力板（投射物）
+    description: 投射物（箭/雪球）是否可以触发压力板。
+  trig_pressure_mob:
+    display-name: 压力板（生物）
+    description: 生物（不包括玩家）是否可以触发压力板。
+  trig_pressure_drop:
+    display-name: 压力板（掉落物）
+    description: 掉落物是否可以触发压力板。
+  armor_stand_mob_damage:
+    display-name: 生物伤害盔甲架
+    description: 非玩家实体是否可以伤害盔甲架。
+  hanging_entity_mob_damage:
+    display-name: 生物伤害悬挂实体
+    description: 非玩家实体是否可以伤害悬挂实体。
+  armor_stand_explosion_damage:
+    display-name: 爆炸伤害盔甲架
+    description: 爆炸是否可以伤害盔甲架。
+  hanging_entity_explosion_damage:
+    display-name: 爆炸伤害悬挂实体
+    description: 爆炸是否可以伤害悬挂实体。
+  mob_drop_item:
+    display-name: 生物掉落物品
+    description: 生物被击杀时是否掉落物品。
+  show_border:
+    display-name: 显示边界
+    description: 玩家进入时显示领地边界。
+  admin:
+    display-name: 管理员
+    description: 拥有此权限的成员可以管理普通成员和分组。
+  resize:
+    display-name: 调整领地大小
+    description: 拥有此权限的成员可以调整领地大小。
+  rename_dominion:
+    display-name: 重命名领地
+    description: 拥有此权限的成员可以重命名领地。
+  move:
+    display-name: 玩家移动
+    description: 玩家是否可以在领地内移动。
+  teleport:
+    display-name: 传送
+    description: 关闭表示不能传送到此领地。
+  fly:
+    display-name: 飞行
+    description: 不是鞘翅飞行，而是类似创造模式飞行。
+  riding:
+    display-name: 骑乘
+    description: 是否可以骑乘载具（船、矿车、马等）。
+  ender_pearl:
+    display-name: 末影珍珠
+    description: 是否可以投掷末影珍珠。
+  raid:
+    display-name: 袭击
+    description: 是否可以触发袭击。
+  place:
+    display-name: 放置方块
+    description: 是否可以放置普通方块（不包括花盆内容物）。
+  break:
+    display-name: 破坏方块
+    description: 是否可以移除普通方块（不包括花盆内容物）。
+  ignite:
+    display-name: 点火
+    description: 是否可以点燃火焰。
+  pick_up:
+    display-name: 拾取物品
+    description: 玩家是否可以在领地内拾取物品。
+  drop_item:
+    display-name: 丢弃物品
+    description: 玩家是否可以在领地内丢弃物品。
+  door:
+    display-name: 门
+    description: 是否可以与普通门交互。
+  trapdoor:
+    display-name: 活板门
+    description: 是否可以与活板门交互。
+  fence_gate:
+    display-name: 栅栏门
+    description: 是否可以与栅栏门交互。
+  button:
+    display-name: 按钮
+    description: 是否可以点击按钮。
+  lever:
+    display-name: 拉杆
+    description: 是否可以切换拉杆。
+  pressure:
+    display-name: 压力板（玩家）
+    description: 玩家是否可以触发压力板。
+  red_stone_powder:
+    display-name: 红石粉
+    description: 是否可以与红石粉交互。
+  repeater:
+    display-name: 中继器
+    description: 是否可以更改（交互）中继器。
+  comparer:
+    display-name: 比较器
+    description: 是否可以与比较器交互。
+  note_block:
+    display-name: 音符盒
+    description: 是否可以与音符盒交互。
+  chest:
+    display-name: 箱子
+    description: 是否可以打开箱子。
+  barrel:
+    display-name: 木桶
+    description: 是否可以打开木桶。
+  shulker_box:
+    display-name: 潜影盒
+    description: 是否可以打开潜影盒。
+  hopper:
+    display-name: 漏斗
+    description: 是否可以打开漏斗。
+  dropper:
+    display-name: 投掷器
+    description: 是否可以打开投掷器。
+  dispenser:
+    display-name: 发射器
+    description: 是否可以打开发射器。
+  furnace:
+    display-name: 熔炉
+    description: 是否可以打开熔炉。
+  blast_furnace:
+    display-name: 高炉
+    description: 是否可以打开高炉。
+  smoker:
+    display-name: 烟熏炉
+    description: 是否可以打开烟熏炉。
+  flower_pot:
+    display-name: 花盆
+    description: 是否可以打开花盆。
+  copper_chest:
+    display-name: 铜箱
+    description: 是否可以打开铜箱。
+  shelf:
+    display-name: 书架
+    description: 是否可以打开书架。
+  craft:
+    display-name: 工作台
+    description: 是否可以使用工作台。
+  crafter:
+    display-name: 合成器
+    description: 是否可以与合成器交互（1.21）。
+  anvil:
+    display-name: 铁砧
+    description: 是否可以使用铁砧。
+  enchant:
+    display-name: 附魔台
+    description: 是否可以使用附魔台。
+  brew:
+    display-name: 酿造台
+    description: 是否可以使用酿造台。
+  beacon:
+    display-name: 信标
+    description: 是否可以与信标交互。
+  jukebox:
+    display-name: 唱片机
+    description: 是否可以与唱片机交互。
+  lectern:
+    display-name: 讲台
+    description: 是否可以与讲台交互。
+  bookshelf:
+    display-name: 雕纹书架
+    description: 是否可以与雕纹书架交互。
+  dragon_egg:
+    display-name: 龙蛋
+    description: 是否可以与龙蛋交互。
+  item_frame_interactive:
+    display-name: 物品展示框交互
+    description: 是否可以与物品展示框交互（旋转物品）。
+  edit_sign:
+    display-name: 编辑告示牌
+    description: 是否可以编辑告示牌。
+  bed:
+    display-name: 床
+    description: 是否可以在床上睡觉（设置重生点）。
+  anchor:
+    display-name: 重生锚
+    description: 是否可以设置/使用重生锚。
+  vehicle_spawn:
+    display-name: 生成载具
+    description: 是否可以生成载具（船、矿车）。
+  vehicle_destroy:
+    display-name: 破坏载具
+    description: 是否可以破坏载具（船、矿车）。
+  harvest:
+    display-name: 收获
+    description: 玩家是否可以收获作物。
+  sowing:
+    display-name: 播种
+    description: 是否可以种植作物。
+  feed:
+    display-name: 喂养动物
+    description: 是否可以喂养动物。
+  shear:
+    display-name: 剪羊毛
+    description: 是否可以从羊身上剪羊毛。
+  leash:
+    display-name: 拴绳
+    description: 是否允许给动物/生物/实体拴绳。
+  dye:
+    display-name: 染色
+    description: 可以给什么染色（羊、狗项圈、猫项圈）。
+  honey:
+    display-name: 蜂蜜
+    description: 是否可以与蜂巢交互（获取蜂蜜）。
+  cake:
+    display-name: 蛋糕
+    description: 是否可以吃蛋糕。
+  trade:
+    display-name: 村民交易
+    description: 是否可以与村民交易。
+  shoot:
+    display-name: 发射箭矢
+    description: 是否可以使用弓和弩发射箭。
+  egg:
+    display-name: 扔鸡蛋
+    description: 是否可以扔鸡蛋。
+  hook:
+    display-name: 鱼竿
+    description: 是否可以使用鱼竿。
+  pvp:
+    display-name: PVP
+    description: 玩家之间的伤害。
+  monster_killing:
+    display-name: 击杀怪物
+    description: 是否可以伤害怪物。
+  animal_killing:
+    display-name: 击杀动物
+    description: 是否可以伤害动物。
+  villager_killing:
+    display-name: 击杀村民
+    description: 是否可以伤害村民。
+  animal_breed:
+    display-name: 动物繁殖
+    description: 是否允许动物繁殖产生幼崽。
+  villager_breed:
+    display-name: 村民繁殖
+    description: 是否允许村民繁殖产生幼年村民。
+  villager_spawn_egg:
+    display-name: 村民刷怪蛋生成
+    description: 是否允许使用刷怪蛋生成村民。
+  monster_spawn_egg:
+    display-name: 怪物刷怪蛋生成
+    description: 是否允许使用刷怪蛋生成怪物。
+  ender_man_spawn:
+    display-name: 末影人生成
+    description: 是否允许末影人生成（独立于怪物生成开关）。
+  ender_man_teleport:
+    display-name: 末影人传送
+    description: 是否允许末影人传送。
+  tnt_damage_entity:
+    display-name: TNT 伤害实体
+    description: 是否允许 TNT 爆炸伤害盔甲架和悬挂实体以外的实体。
+  wither_explode:
+    display-name: 凋灵爆炸
+    description: 是否允许凋灵爆炸（生成爆炸与凋灵之首）破坏方块、伤害实体与装饰实体。
+  wither_break_block:
+    display-name: 凋灵破坏方块
+    description: 是否允许受伤的凋灵破坏方块。
+  ender_crystal_explode:
+    display-name: 末影水晶破坏方块
+    description: 是否允许末影水晶爆炸破坏方块。
+  ender_crystal_damage_entity:
+    display-name: 末影水晶伤害实体
+    description: 是否允许末影水晶爆炸伤害盔甲架和悬挂实体以外的实体。
+  fireball_explode:
+    display-name: 火球破坏方块
+    description: 是否允许火球爆炸破坏方块。
+  fireball_damage_entity:
+    display-name: 火球伤害实体
+    description: 是否允许火球爆炸伤害盔甲架和悬挂实体以外的实体。
+  firework_damage_entity:
+    display-name: 烟花伤害实体
+    description: 是否允许烟花伤害领地内的实体。关闭后仍保留烟花视觉效果。
+  block_explode:
+    display-name: 床与重生锚爆炸
+    description: 是否允许床和重生锚爆炸破坏方块。
+  mob_trample:
+    display-name: 生物踩踏耕地
+    description: 是否允许非玩家实体踩踏耕地。
+  place_liquid:
+    display-name: 放置液体
+    description: 是否可以放置水和岩浆。
+  place_armor_stand:
+    display-name: 放置盔甲架
+    description: 是否可以放置盔甲架。
+  place_hanging_entity:
+    display-name: 放置悬挂实体
+    description: 是否可以放置悬挂实体。
+  break_liquid:
+    display-name: 收集液体
+    description: 是否可以收集水和岩浆。
+  armor_stand_player_damage:
+    display-name: 玩家伤害盔甲架
+    description: 玩家是否可以伤害盔甲架。
+  hanging_entity_player_damage:
+    display-name: 玩家伤害悬挂实体
+    description: 玩家是否可以伤害悬挂实体。
+  armor_stand_interactive:
+    display-name: 盔甲架交互
+    description: 是否可以更改盔甲架上的装备。
+  item_frame_content:
+    display-name: 展示框内容
+    description: 是否可以放入或取出物品展示框中的物品。
+  fertilizer:
+    display-name: 催熟
+    description: 是否可以使用骨粉等肥料。
+  plant_tree:
+    display-name: 种树
+    description: 是否可以种植树苗等树木植物。
+  trident:
+    display-name: 投掷三叉戟
+    description: 是否可以投掷三叉戟。
+  fireball:
+    display-name: 发射火球
+    description: 是否可以发射火球。
+  wind_charge:
+    display-name: 使用风弹
+    description: 是否可以发射风弹。
+  ender_man_pickup_block:
+    display-name: 末影人拾取方块
+    description: 是否允许末影人拾取方块。
+  ender_man_place_block:
+    display-name: 末影人放置方块
+    description: 是否允许末影人放置方块。
+  bed_explode:
+    display-name: 床爆炸破坏方块
+    description: 是否允许床爆炸破坏领地内的方块，包括来自领地外的爆炸。
+  anchor_explode:
+    display-name: 重生锚爆炸破坏方块
+    description: 是否允许重生锚爆炸破坏领地内的方块，包括来自领地外的爆炸。
+  burn_entity_fire:
+    display-name: 实体燃烧（火焰）
+    description: 是否允许非玩家实体燃烧或受到火焰伤害。
+  burn_entity_lava:
+    display-name: 实体燃烧（岩浆）
+    description: 是否允许非玩家实体受到岩浆或高温地面伤害。
+  flow_in_water:
+    display-name: 水流入
+    description: 是否允许外部水流入领地。
+  flow_in_lava:
+    display-name: 岩浆流入
+    description: 是否允许外部岩浆流入领地。
+  ice_form_natural:
+    display-name: 自然结冰
+    description: 是否允许通过自然环境变化形成冰。
+  ice_form_frost_walker:
+    display-name: 冰霜行者结冰
+    description: 是否允许冰霜行者生成冰。
+  tnt_damage_armor_stand:
+    display-name: TNT 伤害盔甲架
+    description: 是否允许 TNT 爆炸伤害盔甲架。
+  tnt_damage_hanging_entity:
+    display-name: TNT 伤害悬挂实体
+    description: 是否允许 TNT 爆炸伤害悬挂实体。
+  ender_crystal_damage_armor_stand:
+    display-name: 末影水晶伤害盔甲架
+    description: 是否允许末影水晶爆炸伤害盔甲架。
+  ender_crystal_damage_hanging_entity:
+    display-name: 末影水晶伤害悬挂实体
+    description: 是否允许末影水晶爆炸伤害悬挂实体。
+  fireball_damage_armor_stand:
+    display-name: 火球伤害盔甲架
+    description: 是否允许火球爆炸伤害盔甲架。
+  fireball_damage_hanging_entity:
+    display-name: 火球伤害悬挂实体
+    description: 是否允许火球爆炸伤害悬挂实体。
+  place_flower_pot_content:
+    display-name: 放置花盆内容物
+    description: 是否可以将花和其他内容物放入花盆。
+  break_flower_pot_content:
+    display-name: 取出花盆内容物
+    description: 是否可以从花盆中取出花和其他内容物。
+  armor_stand_direct_break:
+    display-name: 直接破坏盔甲架
+    description: 玩家是否可以直接破坏盔甲架。
+  armor_stand_projectile_break:
+    display-name: 投射物破坏盔甲架
+    description: 玩家发射的投射物是否可以破坏盔甲架。
+  hanging_entity_direct_break:
+    display-name: 直接破坏悬挂实体
+    description: 玩家是否可以直接破坏悬挂实体。
+  hanging_entity_projectile_break:
+    display-name: 投射物破坏悬挂实体
+    description: 玩家发射的投射物是否可以破坏悬挂实体。
+  projectile_charge:
+    display-name: 蓄力弓或弩
+    description: 玩家是否可以为弓和弩蓄力。
+  arrow_launch:
+    display-name: 发射箭矢
+    description: 玩家是否可以发射箭矢。
+  arrow_hit:
+    display-name: 箭矢命中
+    description: 玩家发射的箭矢是否可以命中方块或实体。
+  arrow_damage:
+    display-name: 箭矢伤害
+    description: 玩家发射的箭矢是否可以伤害实体。
+  trident_launch:
+    display-name: 发射三叉戟
+    description: 玩家是否可以发射三叉戟。
+  trident_hit:
+    display-name: 三叉戟命中
+    description: 玩家发射的三叉戟是否可以命中方块或实体。
+  fireball_launch:
+    display-name: 发射火球
+    description: 玩家是否可以发射火球。
+  fireball_hit:
+    display-name: 火球命中
+    description: 玩家发射的火球是否可以命中方块或实体。
+  wind_charge_launch:
+    display-name: 发射风弹
+    description: 玩家是否可以发射风弹。
+  wind_charge_hit:
+    display-name: 风弹命中
+    description: 玩家发射的风弹是否可以命中方块或实体。
+  wind_charge_explode:
+    display-name: 风弹爆炸
+    description: 玩家发射的风弹是否可以爆炸。
+flag-groups:
+  environment:
+    spawning:
+      display-name: 生物生成与繁殖
+      description: 自然生成、刷怪蛋与繁殖；刷怪笼生成不受限制。
+    movement:
+      display-name: 生物移动与踩踏
+      description: 生物移动、末影人传送与踩踏农田。
+    block-changes:
+      display-name: 生物破坏
+      description: 生物改变方块，以及苦力怕与凋灵造成的爆炸破坏。
+    creature-items:
+      display-name: 生物伤害与物品
+      description: 怪物伤害玩家、生物掉落物品与悦灵拾取物品。
+    decorations:
+      display-name: 实体保护
+      description: 生物与环境对盔甲架、悬挂实体及坐垫的破坏。
+    explosions:
+      display-name: 爆炸破坏
+      description: TNT、末影水晶、火球、烟花、床与重生锚对方块、实体与装饰实体的破坏。
+    fire:
+      display-name: 火焰与燃烧
+      description: 火焰蔓延、方块燃烧与高温伤害。
+    fluids:
+      display-name: 液体流动
+      description: 外部水和岩浆流入领地。
+    natural-changes:
+      display-name: 自然变化
+      description: 重力、结冰、积雪、腐烂与自然方块变化。
+    mechanisms:
+      display-name: 外部机械与触发
+      description: 领地边界外的漏斗、活塞及压力触发行为。
+    visuals:
+      display-name: 界面与边界
+      description: 领地边界显示。
+  privilege:
+    administration:
+      display-name: 管理
+      description: 领地管理权限。
+    movement:
+      display-name: 移动
+      description: 在领地内移动和旅行。
+    building:
+      display-name: 建造
+      description: 放置和移除方块、液体、花盆内容物及点火。
+    decoration:
+      display-name: 装饰实体
+      description: 盔甲架、悬挂实体、展示框及坐垫。
+    items:
+      display-name: 物品管理
+      description: 拾取和丢弃物品。
+    mechanisms:
+      display-name: 机关与红石
+      description: 门、开关、压力板及红石元件。
+    containers:
+      display-name: 容器
+      description: 可打开的存储容器与加工方块。
+    workstations:
+      display-name: 工作站
+      description: 合成、实用与信息方块。
+    rest:
+      display-name: 休息与重生
+      description: 床、重生锚与龙蛋。
+    vehicles:
+      display-name: 载具
+      description: 生成和破坏载具。
+    farming:
+      display-name: 种植
+      description: 作物、树木、养蜂及食物。
+    creature-care:
+      display-name: 生物照料与交易
+      description: 喂养、剪毛、拴绳、染色与交易。
+    projectiles:
+      display-name: 投射物
+      description: 发射和使用投射物。
+    combat:
+      display-name: 战斗
+      description: 战斗、袭击及实体伤害。
+dominion-text:
+  loading-config: 正在加载配置...
+  plugin-enabled: 插件已启用！
+  plugin-version: '插件版本：{0}'
+  notification-prefix: '&6[&ehcdom&6]&f'
+console-text:
+  in-game-only: 此界面在控制台模式下不可用。请在游戏内使用。
+  page-info: §7 第 {0}/{1} 页 - 共 {2} 条
+  desc-prefix: §7      - §f{0}
+ui-commands-description:
+  main-menu: 打开 hcdom 主菜单。
+  list-all: 列出本服务器的所有领地。
+  migrate-list: 列出所有可迁移到 hcdom 的 Residence 领地。
+  dominion-list: 列出你可以管理的所有领地。
+  dominion-manage: 领地管理菜单。
+  group-list: 列出领地的分组。
+  group-flags: 管理分组权限。
+  member-list: 列出领地成员。
+  member-flags: 管理成员权限。
+  environment-flags: 管理领地环境权限。
+  guest-flags: 管理领地访客权限。
+  list-all-of-description: 列出某玩家拥有的所有领地。
+multi-server-manager-text:
+  get-id-by-name-error: 服务器名称（{0}）不存在。
+  get-name-by-id-error: 服务器 ID（{0}）不存在。
+  warn-update-server-name: 已存在 ID 为 {0}、名称为 {1} 的服务器，但当前服务器名称为 {2}。正在将名称更新为 {2}。
+asserts-text:
+  dom-name-should-not-empty: 领地名称不能为空。
+  dom-name-invalid: 领地名称不能包含空格、点号、§、&、~ 或 ,。
+  dom-name-exist: '领地名称：{0} 已存在。'
+  group-name-should-not-empty: 分组名称不能为空。
+  group-name-invalid: 分组名称不能包含空格或点号。
+  group-name-exist: '分组名称：{0} 已存在。'
+  not-allow-dom-in-world: 玩家 {0} 不允许在世界 {1} 中创建领地。
+  exceed-max-amount: '玩家 {0} 不能创建更多领地（最大：{1}）。'
+  exceed-max-amount-of-world: '玩家 {0} 不能在世界 {1} 中创建更多领地（最大：{2}）。'
+  x-length-too-short: 西-东（X）长度 {0} 应大于 {1}。
+  y-length-too-short: 下-上（Y）长度 {0} 应大于 {1}。
+  z-length-too-short: 南-北（Z）长度 {0} 应大于 {1}。
+  x-length-too-long: 西-东（X）长度 {0} 应小于 {1}。
+  y-length-too-long: 下-上（Y）长度 {0} 应小于 {1}。
+  z-length-too-long: 南-北（Z）长度 {0} 应小于 {1}。
+  y-too-high: 领地 {0} 的最高点应低于 {1}。
+  y-too-low: 领地 {0} 的最低点应高于 {1}。
+  not-owner: 只有 {0} 的所有者可以执行此命令/操作。
+  not-admin: 只有 {0} 的管理员可以执行此命令/操作。
+  no-permission: 你没有执行此命令/操作的 {0} 权限。
+  intersect-with-dom: 领地 {0} 与领地 {1} 重叠。
+  intersect-with-spawn: 领地 {0} 与出生点保护区域重叠。
+  with-draw-money: 已成功支付 {0} 用于领地。
+  deposit-money: 已成功从领地退还 {0}。
+  refund-pending: 退款 {0} 未能完成，已记录为待人工结算。
+  claim-cost: 本次圈地共 {0} 个区块，需支付 {1}，正在扣款...
+  expand-cost: 本次扩地新增 {0} 个区块，需支付 {1}，正在扣款...
+  invalid-price: 经济价格 {0} 无效，请检查限制配置中的 price-per-chunk。
+  group-not-belong-dominion: 分组 {0} 不属于领地 {1}。
+  member-not-belong-dominion: 成员 {0} 不属于领地 {1}。
+converts-text:
+  must-be-player: 此命令/操作必须由玩家执行。
+  must-be-online: 玩家（{0}）必须在线。
+  world-not-exist: 世界（{0}）不存在。
+  unknown-env-flag: '未知环境权限：{0}。'
+  unknown-pre-flag: '未知权限标记：{0}。'
+  unknown-dominion: '未知领地：{0}。'
+  invalid-number-format: '参数数量无效：{0}。'
+  invalid-boolean-format: '参数布尔值无效：{0}，应为 true 或 false。'
+  invalid-points: 你需要在同一世界中选择两个点来创建领地。
+  unknown-block-face: '未知方向：{0}。'
+  unknown-resize-type: '未知调整类型：{0}。'
+  unknown-message-type: '未知消息类型：{0}。'
+  invalid-color-format: '参数颜色值无效：{0}，应为十六进制颜色值（0xRRGGBB）。'
+  unknown-player: 玩家 {0} 尚未被记录（插件安装后）。
+  not-member: 玩家 {0} 不是领地 {1} 的成员。
+  no-group-found: 在领地 {1} 中未找到名为 {0} 的分组。
+others-text:
+  auto-clean-start: 开始自动清理 {0} 天未登录的玩家。
+  auto-cleaning-player: 已清理 {0} 的数据。
+  auto-clean-end: 自动清理完成。
+  no-permission-for-flag: '&4&l你没有 {0}（{1}）权限。'
+vault-connect-text:
+  vault-unavailable: Vault 不可用，请安装 Vault 或 VaultUnlock 以使用经济功能。
+  economy-unavailable: 未找到经济插件，你需要安装一个经济插件才能使用经济功能。
+  insufficient-funds: 资金不足，需要 {0} {1}，但只有 {2} {1}。
+  withdraw-failed: 扣款失败（{0} {1}），经济插件拒绝了本次交易。
+  deposit-failed: 退款失败（{0} {1}），经济插件拒绝了本次交易。
+  invalid-amount: 交易金额 {0} 无效，未发送经济请求。
+dominion-provider-handler-text:
+  resize-positive-size: '调整大小的格数必须是正整数。'
+  resize-in-progress: '领地 {0} 正在调整大小，请稍后重试。'
+  resize-changed: '领地边界已发生变化，请刷新领地信息后重试。'
+  resize-vertical-unsupported: 不支持垂直方向调整，请使用东、南、西、北四个方向。
+  resize-min-chunk: 领地每个水平方向至少需要保留 1 个区块。
+  resize-too-large: 调整格数 {0} 超出世界坐标范围。
+  create-success: 创建领地 {0} 成功。
+  create-failed: '创建领地 {0} 失败，原因：{1}'
+  expand-success: 扩张领地 {0} 成功。
+  expand-failed: '扩张领地 {0} 失败，原因：{1}'
+  contract-success: 收缩领地 {0} 成功。
+  contract-failed: '收缩领地 {0} 失败，原因：{1}'
+  delete-success: 删除领地 {0} 成功。
+  delete-failed: '删除领地 {0} 失败，原因：{1}'
+  delete-already-gone: 领地 {0} 已不存在，未执行删除或退款。
+  delete-confirm: 使用命令 '{0}' 确认删除领地 {1}，此操作无法撤销。
+  rename-failed: '重命名领地 {0} 失败，原因：{1}'
+  rename-success: 将领地 {0} 重命名为 {1} 成功。
+  same-name: 新名称与旧名称相同。
+  give-success: 将领地 {0} 转让给 {1} 成功。
+  give-failed: '将领地 {0} 转让给他人失败，原因：{1}'
+  give-confirm: 使用命令 '{0}' 确认将领地 {1} 转让给 {2}，此操作无法撤销。
+  already-belong: 领地 {0} 已属于 {1}。
+  tp-location-not-in-dominion: 传送位置不在领地 {0} 内。
+  tp-location-set-success: 设置领地 {0} 的传送位置成功。
+  tp-location-set-failed: '设置领地 {0} 的传送位置失败，原因：{1}'
+  set-enter-message-success: 设置领地 {0} 的进入消息成功。
+  set-enter-message-failed: '设置领地 {0} 的进入消息失败，原因：{1}'
+  set-leave-message-success: 设置领地 {0} 的离开消息成功。
+  set-leave-message-failed: '设置领地 {0} 的离开消息失败，原因：{1}'
+  set-map-color-success: 设置领地 {0} 的地图颜色成功。
+  set-map-color-failed: '设置领地 {0} 的地图颜色失败，原因：{1}'
+  set-icon-success: 设置领地 {0} 的图标成功。
+  set-icon-failed: '设置领地 {0} 的图标失败，原因：{1}'
+  icon-not-item: 该方块无法作为图标使用。
+  icon-pick-hint: 右键点击任意方块设为图标，左键取消。
+  icon-pick-cancelled: 已取消选择图标。
+  icon-pick-timeout: 选择图标已超时。
+  set-env-flag-success: 设置环境权限 {0} 为 {1} 成功。
+  set-env-flag-failed: '设置环境权限 {0} 为 {1} 失败，原因：{2}'
+  set-guest-flag-success: 设置访客权限 {0} 为 {1} 成功。
+  set-guest-flag-failed: '设置访客权限 {0} 为 {1} 失败，原因：{2}'
+member-provider-handler-text:
+  set-flag-success: 已成功为 {1} 在 {2} 中设置权限 {0}。
+  owner-only: 只有所有者可以管理管理员成员。
+  group-already: 此成员属于分组 {0}，因此不能单独管理。
+  set-flag-failed: '设置权限失败，原因：{0}'
+  add-member-success: 已成功将 {0} 添加到 {1}。
+  already-member: '{0} 已经是 {1} 的成员。'
+  cant-be-owner: 不能将领地所有者添加为成员。
+  add-member-failed: '添加成员失败，原因：{0}'
+  remove-member-success: 已成功从 {1} 移除 {0}。
+  remove-member-failed: '移除成员失败，原因：{0}'
+group-provider-handler-text:
+  owner-only: 只有所有者可以管理管理员分组。
+  set-flag-success: 已成功将分组 {0} 的权限 {1} 设置为 {2}。
+  set-flag-failed: '设置分组权限失败，原因：{0}'
+  create-group-success: 分组 {0} 创建成功。
+  create-group-failed: '创建分组失败，原因：{0}'
+  delete-group-success: 分组 {0} 删除成功。
+  delete-group-failed: '删除分组失败，原因：{0}'
+  rename-group-success: 分组 {0} 已成功重命名为 {1}。
+  rename-group-failed: '重命名分组失败，原因：{0}'
+  add-member-success: 成员 {0} 已成功添加到分组 {1}。
+  add-member-failed: '添加成员到分组失败，原因：{0}'
+  remove-member-success: 成员 {0} 已成功从分组 {1} 移除。
+  remove-member-failed: '从分组移除成员失败，原因：{0}'
+select-point-events-handler-text:
+  first-point: 已选择第一个点：{0}, {1}, {2}。
+  second-point: 已选择第二个点：{0}, {1}, {2}。
+  not-same-world: 两个点不在同一个世界。
+  price: 此领地价格为 {0} {1}。
+  owner: '所有者：{0}'
+  size: '尺寸：{0}x{1}x{2}'
+  square: '面积：{0}'
+  volume: '体积：{0}'
+  no-dominion: 位置 {0}, {1}, {2} 未找到领地。
+  found-dominion: 位置 {0}, {1}, {2} 位于领地 {3} 内。
+create-dominion-inputter-text:
+  button: 创建
+  description: 创建一个新领地。
+  hint: 将围绕你当前位置使用输入的名称创建一个新 hcdom 领地。
+create-group-inputter-text:
+  button: 创建
+  hint: 输入你想创建的新分组名称。
+rename-dominion-inputter-text:
+  button: 重命名
+  hint: 输入新的领地名称。
+  description: 重命名此领地。
+edit-message-inputter-text:
+  enter-button: 进入消息
+  enter-description: 进入领地时显示的消息。
+  enter-hint: 输入新的进入消息。
+  leave-button: 离开消息
+  leave-description: 玩家离开领地时显示的消息。
+  leave-hint: 输入新的离开消息。
+create-template-inputter-text:
+  button: 创建
+  hint: 输入新模板的名称。
+rename-group-inputter-text:
+  button: 重命名
+  hint: 输入新的分组名称。
+  description: 重命名此分组。
+resize-dominion-inputter-text:
+  expand: 扩张
+  contract: 收缩
+  expand-hint: 输入 {0} 向 {1} 扩张后的新大小。
+  contract-hint: 输入 {0} 向 {1} 收缩后的新大小。
+search-player-inputter-text:
+  button: 搜索
+  hint: 输入你想搜索的玩家的准确名称。
+set-map-color-inputter-text:
+  button: 颜色
+  hint: '输入十六进制颜色代码（例如 #FF5733）以设置地图颜色。'
+  description: 领地在网页地图上的颜色。
+rename-template-inputter-text:
+  button: 重命名
+  hint: 输入新的模板名称。
+  description: 重命名此模板。
+administrator-command-text:
+  reload-cache-button: 重载缓存
+  reload-cache-description: 重载缓存（不要频繁执行）。
+  reload-config-button: 重载配置
+  reload-config-description: 重载配置。
+  reload-description: 重载缓存、配置或两者。
+  export-description: 导出数据（MCA 列表或数据库）。
+  import-description: 导入数据库数据。
+  update-language-description: 从插件内部语言文件重新生成语言文件。
+  update-language-confirm: 这将覆盖你当前的语言文件，如需确认请在命令末尾添加 'confirm'。
+  reloading-dominion-cache: 正在重载领地缓存...
+  reloaded-dominion-cache: 领地缓存重载成功！
+  reloading-member-cache: 正在重载成员权限缓存...
+  reloaded-member-cache: 成员权限缓存重载成功！
+  reloading-group-cache: 正在重载分组缓存...
+  reloaded-group-cache: 分组缓存重载成功！
+  reloading-config: 正在重载配置...
+  exporting-mca-list: 正在导出 MCA 列表...
+  create-mca-folder-failed: 创建 MCA 列表文件夹失败。
+  writing-mca-list: 正在写入世界 {0} 的列表...
+  create-mca-file-failed: 创建 MCA 列表文件 {0} 失败。
+  export-mcalist-failed: '导出世界 {0} 的 MCA 列表失败，原因：{1}。'
+  exported-mcalist: 已成功将 MCA 列表导出到 {0}。
+  import-hint: 导入数据库仅用于迁移或恢复备份，请勿用于合并两个数据库。
+  import-info: 如果当前数据库不为空，将抛出一些错误，并可能导致数据丢失或损坏。
+  import-confirm: 请在命令末尾添加 'confirm' 以确认导入操作。
+migration-command-text:
+  migrate-success: 已成功将 Residence 领地 {0} 迁移为 hcdom 领地。
+  migrate-failed: '迁移 Residence 失败。原因：{0}'
+  missing-residence: 找不到 Residence 领地 {0}。
+  not-your-residence: Residence 领地 {0} 不属于你。
+  migrate-description: 将指定 Residence 领地迁移为 hcdom 领地。
+  migrate-all-description: 将所有 Residence 领地迁移为 hcdom 领地。
+  not-enabled: Residence 迁移功能未启用。
+  no-data: 未找到 Residence 数据。
+template-command-text:
+  name-not-valid: 模板名称不能包含空格
+  template-name-exist: 模板 {0} 已存在
+  create-template-fail: '创建模板失败，原因：{0}'
+  create-template-success: 已成功创建模板 {0}
+  template-not-exist: 模板 {0} 不存在
+  delete-template-success: 已成功删除模板 {0}
+  delete-template-fail: '删除模板失败，原因：{0}'
+  apply-template-success: 已成功将模板 {0} 应用于 {1}
+  apply-template-fail: '应用模板失败，原因：{0}'
+  set-flag-success: 已成功将模板 {1} 的 {0} 权限设置为 {2}
+  set-flag-fail: '设置权限失败，原因：{0}'
+  rename-template-success: 已成功将模板重命名为 {0}
+  rename-template-fail: '重命名模板失败，原因：{0}'
+  create-template-description: 创建新的权限模板。
+  delete-template-description: 删除已有权限模板。
+  set-template-flag-description: 设置模板中的权限标记。
+  member-apply-template-description: 将权限模板应用于成员。
+  rename-template-description: 重命名已有权限模板。
+copy-command-text:
+  copy-env-success: 已成功将环境权限从 {0} 复制到 {1}。
+  copy-guest-success: 已成功将访客权限从 {0} 复制到 {1}。
+  copy-member-success: 已成功将成员从 {0} 复制到 {1}。
+  copy-group-success: 已成功将分组从 {0} 复制到 {1}。
+  copy-environment-description: 将环境权限从一个领地复制到另一个领地。
+  copy-guest-description: 将访客权限从一个领地复制到另一个领地。
+  copy-member-description: 将成员从一个领地复制到另一个领地。
+  copy-group-description: 将分组从一个领地复制到另一个领地。
+dominion-operate-command-text:
+  resize-description: 按指定大小和方向调整领地大小。
+  easy-expand-description: 根据玩家当前位置轻松扩张领地大小。
+  easy-contract-description: 根据玩家当前位置轻松收缩领地大小。
+  delete-description: 删除领地。使用 'force' 确认删除。
+  set-message-description: 设置领地消息，可设置进入或离开消息。
+  set-teleport-description: 设置领地传送位置。
+  rename-description: 重命名领地。
+  set-map-color-description: 设置领地地图颜色。
+  give-description: 将领地转让给玩家。
+  tp-description: 传送到领地。
+  info-description: 显示你所在位置的领地信息。
+  owner-name: 此领地属于 {0}。
+  info-lwh: 大小：{0} x {1} x {2}
+  info-height: 高度：{0} ~ {1}
+  switch-ui-description: 切换领地命令的 UI 类型。
+dominion-create-command-text:
+  create-description: 使用已选择的点创建新领地。
+  auto-create-description: 自动围绕你当前位置创建领地。
+  auto-create-disabled: 自动圈地功能已关闭。
+dominion-flag-command-text:
+  set-env-description: 设置领地环境权限。
+  set-guest-description: 设置领地访客权限。
+group-command-text:
+  create-group-description: 在领地中创建新分组。
+  delete-group-description: 从领地中删除分组。
+  rename-group-description: 重命名领地中的分组。
+  set-group-flag-description: 设置分组权限。
+  add-member-description: 将成员添加到分组。
+  remove-member-description: 从分组中移除成员。
+member-command-text:
+  add-member-description: 将玩家添加为领地成员。
+  set-member-privilege-description: 设置成员在领地中的权限。
+  remove-member-description: 从领地中移除成员。
+configuration-text:
+  loading-language: 正在加载语言 {0}...
+  load-language-fail: '加载语言 {0} 失败，原因：{1}，使用默认 zh_cn。'
+  load-language-success: 已成功加载语言 {0}。
+  loading-flag: 正在加载权限配置...
+  load-flag-success: 权限配置加载成功。
+  loading-limitations: 正在加载限制配置...
+  saving-default-limitation: 未找到限制文件，正在保存默认限制文件。
+  save-limitation-fail: '保存限制文件失败：{0}'
+  loading-limitation: '正在加载限制文件：{0}...'
+  load-limitation-fail: '加载限制文件 {0} 失败，原因：{1}'
+  load-limitations: '已成功加载 {0} 个限制：{1}。'
+  load-configuration: 配置加载成功。
+  debug-enabled: 调试模式已启用。
+  prepare-database: 正在准备数据库...
+  database-connected: 数据库连接成功。
+  multi-server-sqlite: sqlite 类型数据库不支持多服务器模式，已禁用多服务器模式。
+  server-id-invalid: 服务器 ID 必须为正整数（> 0），已禁用多服务器模式。
+limitation-text:
+  loading-world-settings: 正在加载世界设置...
+  loading-world-setting: 正在加载 {0} 的世界设置...
+  load-world-setting-failed: '加载 {0} 的世界设置失败，原因：{1}'
+  load-world-settings-success: '已成功加载 {0} 个世界设置：{1}。'
+database-manager-text:
+  exporting-database-tables: 正在导出数据库表...
+  export-table-fail: '导出表失败，原因：{0}'
+  export-world-mapping-fail: '导出世界 UID 映射失败，原因：{0}'
+  export-database-success: 已成功将数据库导出到 {0}。
+  file-not-found: 找不到数据库表文件路径 {0}。
+  importing-database: 正在导入数据库...
+  file-corrupted: 部分数据库表文件缺失，请重新导出数据库表。
+  convert-world-failed: 无法在当前存档中找到旧世界 {0}（{1}），请确认当前存档中存在该世界名称。
+  import-database-fail: '导入数据库失败，原因：{0}'
+  import-database-success: 数据库导入成功。
+teleport-manager-text:
+  cooling-down: 请等待 {0} 秒后再传送。
+  disabled: 你的权限组已禁用传送。
+  delay: 将在 {0} 秒后传送，请不要移动...
+  unfinished-cancelled: 已取消上一次未完成的传送。
+  cancel-move: 因移动而取消传送。
+  unsafe-target: 传送已取消：目标位置附近找不到可安全站立的地点。
+  unsafe-destination: 传送已取消：目标位置不安全（区块加载失败）。
+  request-expired: 传送已取消：待处理的传送请求已过期。
+  teleport-failed: 传送失败，请稍后重试。
+command-exception-text:
+  no-permission: 你没有权限 {0} 执行此操作。
+  invalid-arguments: 参数无效，用法示例：{0}。
+inputter-text:
+  only-player: 聊天输入只能由玩家使用。
+  cancel: ' [发送 ''C'' 以取消输入。]'
+  inputter-cancelled: 输入已取消。
