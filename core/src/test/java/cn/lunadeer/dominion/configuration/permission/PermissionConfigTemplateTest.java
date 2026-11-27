@@ -62,8 +62,13 @@ class PermissionConfigTemplateTest {
         // The bundled preset intentionally disables a few flags and enables some others.
         assertFalse(schema.option(Flags.ALLAY_PICKUP_ITEM.getFlagName()).enabled());
         assertFalse(schema.option(Flags.HANGING_ENTITY_MOB_DAMAGE.getFlagName()).enabled());
-        assertTrue(schema.option(Flags.ENDER_MAN_PICKUP_BLOCK.getFlagName()).defaultValue());
+        assertFalse(schema.option(Flags.ENDER_MAN_PICKUP_BLOCK.getFlagName()).defaultValue());
         assertTrue(schema.option(Flags.MOB_TRAMPLE.getFlagName()).defaultValue());
+        assertTrue(schema.option(Flags.BURN_BLOCK.getFlagName()).defaultValue());
+        assertTrue(schema.option(Flags.FLOW_IN_WATER.getFlagName()).defaultValue());
+        assertTrue(schema.option(Flags.GRAVITY_BLOCK.getFlagName()).defaultValue());
+        assertFalse(schema.option(Flags.GRAVITY_BLOCK.getFlagName()).enabled());
+        assertFalse(schema.option(Flags.SHOW_BORDER.getFlagName()).enabled());
     }
 
     @Test

@@ -212,7 +212,7 @@ categories:
             display-name: Enderman Pick Up Block
             description: Whether Endermen can pick up blocks.
             type: boolean
-            default: true
+            default: false
             enabled: true
             material: ENDERMAN_SPAWN_EGG
             icon: minecraft:items/item/enderman_spawn_egg
@@ -514,7 +514,7 @@ categories:
             display-name: Burn Block
             description: Whether blocks can burn.
             type: boolean
-            default: false
+            default: true
             enabled: true
             material: FIRE_CHARGE
             icon: minecraft:items/item/fire_charge
@@ -533,7 +533,7 @@ categories:
             description: Whether entities other than players can take lava or hot-floor damage.
             type: boolean
             default: true
-            enabled: true
+            enabled: false
             material: LAVA_BUCKET
             icon: minecraft:items/item/lava_bucket
       # 分组：液体流动 — 外部水和岩浆流入领地。
@@ -549,7 +549,7 @@ categories:
             display-name: Water Flow In
             description: Whether external water can flow into this dominion.
             type: boolean
-            default: false
+            default: true
             enabled: true
             material: WATER_BUCKET
             icon: minecraft:items/item/water_bucket
@@ -558,7 +558,7 @@ categories:
             display-name: Lava Flow In
             description: Whether external lava can flow into this dominion.
             type: boolean
-            default: false
+            default: true
             enabled: true
             material: LAVA_BUCKET
             icon: minecraft:items/item/lava_bucket
@@ -575,8 +575,8 @@ categories:
             display-name: Falling Block
             description: Whether gravity block can fall in dominion (false will make them to item).
             type: boolean
-            default: false
-            enabled: true
+            default: true
+            enabled: false
             material: SAND
             icon: minecraft:blocks/block/sand
           # 冰融化：是否允许冰融化。
@@ -584,7 +584,7 @@ categories:
             display-name: Ice Melt
             description: Whether to allow ice to melt.
             type: boolean
-            default: false
+            default: true
             enabled: true
             material: ICE
             icon: minecraft:blocks/block/ice
@@ -593,7 +593,7 @@ categories:
             display-name: Natural Ice Form
             description: Whether ice can form through natural environmental changes.
             type: boolean
-            default: false
+            default: true
             enabled: true
             material: ICE
             icon: minecraft:blocks/block/ice
@@ -602,7 +602,7 @@ categories:
             display-name: Frost Walker Ice Form
             description: Whether Frost Walker can create ice.
             type: boolean
-            default: false
+            default: true
             enabled: true
             material: PACKED_ICE
             icon: minecraft:blocks/block/packed_ice
@@ -611,7 +611,7 @@ categories:
             display-name: Snow Accumulation
             description: Whether to allow snow accumulation.
             type: boolean
-            default: false
+            default: true
             enabled: true
             material: SNOW
             icon: minecraft:blocks/block/snow
@@ -620,7 +620,7 @@ categories:
             display-name: Snow Melt
             description: Whether to allow snow to melt.
             type: boolean
-            default: false
+            default: true
             enabled: true
             material: SNOW_BLOCK
             icon: minecraft:blocks/block/stone
@@ -629,7 +629,7 @@ categories:
             display-name: Player Trample Farmland
             description: Whether players can trample farmland.
             type: boolean
-            default: false
+            default: true
             enabled: true
             material: FARMLAND
             icon: minecraft:blocks/block/farmland
@@ -638,7 +638,7 @@ categories:
             display-name: Leaf Decay
             description: Whether leaves can decay.
             type: boolean
-            default: false
+            default: true
             enabled: true
             material: OAK_LEAVES
             icon: minecraft:blocks/block/oak_leaves
@@ -691,8 +691,8 @@ categories:
             display-name: Pressure Plate (Projectile)
             description: When projectile (arrow/snowball) can trigger pressure plate.
             type: boolean
-            default: false
-            enabled: true
+            default: true
+            enabled: false
             material: BIRCH_PRESSURE_PLATE
             icon: minecraft:blocks/block/birch_planks
           # 压力板（生物）：生物（不包括玩家）是否可以触发压力板。
@@ -700,8 +700,8 @@ categories:
             display-name: Pressure Plate (Mob)
             description: Whether mob (player not included) can trigger pressure plate.
             type: boolean
-            default: false
-            enabled: true
+            default: true
+            enabled: false
             material: HEAVY_WEIGHTED_PRESSURE_PLATE
             icon: minecraft:blocks/block/iron_block
           # 压力板（掉落物）：掉落物是否可以触发压力板。
@@ -709,8 +709,8 @@ categories:
             display-name: Pressure Plate (Dropping)
             description: Whether dropping items can trigger pressure plate.
             type: boolean
-            default: false
-            enabled: true
+            default: true
+            enabled: false
             material: LIGHT_WEIGHTED_PRESSURE_PLATE
             icon: minecraft:blocks/block/gold_block
       # 分组：界面与边界 — 领地边界显示。
@@ -727,7 +727,7 @@ categories:
             description: Show dominion border to player when walking in.
             type: boolean
             default: true
-            enabled: true
+            enabled: false
             material: BRICK_WALL
             icon: minecraft:blocks/block/bricks
   # 玩家权限：访客、成员、权限组与权限模板共用的玩家行为
