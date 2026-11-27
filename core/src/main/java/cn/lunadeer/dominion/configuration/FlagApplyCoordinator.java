@@ -42,7 +42,6 @@ public final class FlagApplyCoordinator {
     }
 
     private void runPass() {
-        FlagConfiguration.resolveAvailableGroupFlags();
         PermissionConfigApplier.resolvePending();
         final long targetFlags;
         final long targetGroups;
@@ -59,12 +58,8 @@ public final class FlagApplyCoordinator {
 
         Throwable failure = null;
         try {
-            FlagConfiguration.saveRuntimeConfiguration();
             if (groupChanges || flagChanges) {
                 Language.applyConfiguredTexts();
-            }
-            if (groupChanges) {
-                Language.saveFlagGroupTexts();
             }
             if (flagChanges) {
                 DatabaseManager.instance.reconcileFlags();

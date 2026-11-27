@@ -80,10 +80,11 @@ plugin/target/hcdom-26.2-<version>.jar
 | 文件 / 目录 | 说明 |
 | --- | --- |
 | `config.yml` | 基础配置 |
-| `flags.yml` | 每台服务器的权限默认值与启用状态 |
-| `permissions.yml` | 权限分类、分组、选项与 UI 定义模板 |
+| `permissions.yml` | 权限分类、分组、选项、默认值与 UI 定义（唯一权限配置源） |
 | `languages/` | 多语言文件 |
 | `languages/chest-ui/` | 箱子 UI 布局与文本 |
+
+> 旧版的 `flags.yml` 已完全移除，不再生成、读取或写入；历史残留文件可以安全删除。
 
 ## 权限配置框架
 

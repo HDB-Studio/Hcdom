@@ -33,8 +33,8 @@ public class Configuration extends ConfigurationFile {
         public String loadLanguageFail = "Failed to load language {0} reason: {1}, using default zh_cn.";
         public String loadLanguageSuccess = "Successfully loaded language {0}.";
 
-        public String loadingFlag = "Loading flag configuration...";
-        public String loadFlagSuccess = "Successfully loaded flag configuration.";
+        public String loadingFlag = "Loading permission configuration...";
+        public String loadFlagSuccess = "Successfully loaded permission configuration.";
 
         public String loadingLimitations = "Loading limitation configuration...";
         public String savingDefaultLimitation = "Because no limitation file found, saving default limitation file.";
@@ -53,8 +53,8 @@ public class Configuration extends ConfigurationFile {
     }
 
     @HandleManually
-    public static void loadFlagConfiguration() throws IOException {
-        FlagConfiguration.load();
+    public static void loadPermissionConfiguration() throws IOException {
+        PermissionConfiguration.load();
     }
 
     @Comments("Do not modify this value.")
@@ -440,8 +440,8 @@ public class Configuration extends ConfigurationFile {
                 , Language.configurationText.loadConfiguration);
         // language
         loadLanguageFiles(sender, Dominion.instance, Configuration.language);
-        // flag
-        loadFlagConfiguration();
+        // permissions (permissions.yml is the only permission configuration source)
+        loadPermissionConfiguration();
         // world-wide
         WorldWide.load(sender != null ? sender : Dominion.instance.getServer().getConsoleSender(), Dominion.instance);
     }

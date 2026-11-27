@@ -5,7 +5,7 @@
 - 模板位置：`core/src/main/resources/permissions.yml`
 - 运行时位置：`plugins/<插件目录>/permissions.yml`（首次启动自动释放）
 - 结构模型：`cn.lunadeer.dominion.configuration.permission.*`
-- 加载入口：`FlagConfiguration.load()` → `PermissionConfigLoader` → `PermissionConfigValidator` → `PermissionConfigApplier`
+- 加载入口：`PermissionConfiguration.load()` → `PermissionConfigLoader` → `PermissionConfigValidator` → `PermissionConfigApplier`
 
 ## 1. 文件结构
 
@@ -98,10 +98,10 @@ categories:
 
 ## 3. 默认值与覆盖优先级
 
-1. `permissions.yml` 提供结构（分类、分组、顺序）、英文兜底文本和预设值。
-2. `flags.yml` 继续保存每台服务器的运行时数值。已存在的 `default` / `enable` 键会覆盖 `permissions.yml` 中的 `default` / `enabled`，因此升级服务器保留原有行为。
+1. `permissions.yml` 是权限配置的**唯一来源**，提供分类、分组、顺序、`default`、`enabled`、材质、图标、英文兜底文本和预设值。
+2. 旧的 `flags.yml` 配置层已完全移除，不再读取或写入。历史残留的 `flags.yml` 可以安全删除，不会影响任何权限。
 3. 如果 `permissions.yml` 缺失或校验失败，加载器会回退到内置的 `Flags` / `FlagGroups` 默认定义，并在控制台输出校验错误。
-4. 权限分组的成员关系以 `permissions.yml` 为准；`flags.yml` 中的 `groups` 段仅作为旧配置回退，并在运行时按当前分组重新写出。
+4. 权限分组的成员关系和顺序以 `permissions.yml` 为准。
 5. **界面文本以语言文件为唯一运行时来源。** `permissions.yml` 中的 `display-name` / `description` 只是英文兜底；权限定义应用完成后，`Language.applyConfiguredTexts()` 会重新应用当前语言文件：
    - 权限项：`flags.<option-id>.display-name` / `.description`
    - 分组：`flag-groups.<environment|privilege>.<group-id>.display-name` / `.description`
