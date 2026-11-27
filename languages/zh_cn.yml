@@ -533,11 +533,11 @@ flag-groups:
       display-name: 生物伤害与物品
       description: 怪物伤害玩家、生物掉落物品与悦灵拾取物品。
     decorations:
-      display-name: 实体保护
-      description: 生物与环境对盔甲架、悬挂实体及坐垫的破坏。
+      display-name: 实体
+      description: 生物、爆炸与环境对盔甲架、悬挂实体及坐垫的破坏。
     explosions:
       display-name: 爆炸破坏
-      description: TNT、末影水晶、火球、烟花、床与重生锚对方块、实体与装饰实体的破坏。
+      description: TNT、末影水晶、火球、烟花、床与重生锚对方块与实体的破坏。
     fire:
       display-name: 火焰与燃烧
       description: 火焰蔓延、方块燃烧与高温伤害。
@@ -564,7 +564,7 @@ flag-groups:
       display-name: 建造
       description: 放置和移除方块、液体、花盆内容物及点火。
     decoration:
-      display-name: 装饰实体
+      display-name: 实体
       description: 盔甲架、悬挂实体、展示框及坐垫。
     items:
       display-name: 物品管理

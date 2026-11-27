@@ -138,7 +138,13 @@ class FlagGroupsTest {
 
         assertEquals(List.of(
                 Flags.ARMOR_STAND_MOB_DAMAGE,
+                Flags.TNT_DAMAGE_ARMOR_STAND,
+                Flags.ENDER_CRYSTAL_DAMAGE_ARMOR_STAND,
+                Flags.FIREBALL_DAMAGE_ARMOR_STAND,
                 Flags.HANGING_ENTITY_MOB_DAMAGE,
+                Flags.TNT_DAMAGE_HANGING_ENTITY,
+                Flags.ENDER_CRYSTAL_DAMAGE_HANGING_ENTITY,
+                Flags.FIREBALL_DAMAGE_HANGING_ENTITY,
                 Flags.CUSHION_MOB_DAMAGE,
                 Flags.CUSHION_ENVIRONMENT_BREAK
         ), environmentGroup("decorations").getFlags());
@@ -153,13 +159,7 @@ class FlagGroupsTest {
                 Flags.TNT_DAMAGE_ENTITY,
                 Flags.ENDER_CRYSTAL_DAMAGE_ENTITY,
                 Flags.FIREBALL_DAMAGE_ENTITY,
-                Flags.FIREWORK_DAMAGE_ENTITY,
-                Flags.TNT_DAMAGE_ARMOR_STAND,
-                Flags.ENDER_CRYSTAL_DAMAGE_ARMOR_STAND,
-                Flags.FIREBALL_DAMAGE_ARMOR_STAND,
-                Flags.TNT_DAMAGE_HANGING_ENTITY,
-                Flags.ENDER_CRYSTAL_DAMAGE_HANGING_ENTITY,
-                Flags.FIREBALL_DAMAGE_HANGING_ENTITY
+                Flags.FIREWORK_DAMAGE_ENTITY
         ), environmentGroup("explosions").getFlags());
 
         assertTrue(environmentGroup("spawning").containsFlag(Flags.MONSTER_SPAWN_EGG));

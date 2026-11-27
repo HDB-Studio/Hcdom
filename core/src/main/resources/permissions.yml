@@ -305,10 +305,10 @@ categories:
             enabled: true
             material: ALLAY_SPAWN_EGG
             icon: minecraft:items/item/allay_spawn_egg
-      # 分组：实体保护 — 生物与环境对盔甲架、悬挂实体及坐垫的破坏。
+      # 分组：实体 — 生物、爆炸与环境对盔甲架、悬挂实体及坐垫的破坏。
       decorations:
-        display-name: Decorative Entity Protection
-        description: Armor stands, hanging entities and cushions damaged by creatures or the environment.
+        display-name: Entities
+        description: Armor stands, hanging entities and cushions damaged by creatures, explosions or the environment.
         material: ARMOR_STAND
         icon: minecraft:items/item/armor_stand
         # 权限项 key 为稳定 Flag id，声明顺序即界面显示顺序
@@ -322,6 +322,33 @@ categories:
             enabled: true
             material: ARMOR_STAND
             icon: minecraft:items/item/armor_stand
+          # TNT 伤害盔甲架：是否允许 TNT 爆炸伤害盔甲架。
+          tnt_damage_armor_stand:
+            display-name: TNT Armor Stand Damage
+            description: Whether TNT explosions can damage armor stands.
+            type: boolean
+            default: false
+            enabled: true
+            material: TNT
+            icon: minecraft:blocks/block/tnt_side
+          # 末影水晶伤害盔甲架：是否允许末影水晶爆炸伤害盔甲架。
+          ender_crystal_damage_armor_stand:
+            display-name: End Crystal Armor Stand Damage
+            description: Whether end crystal explosions can damage armor stands.
+            type: boolean
+            default: false
+            enabled: true
+            material: END_CRYSTAL
+            icon: minecraft:items/item/end_crystal
+          # 火球伤害盔甲架：是否允许火球爆炸伤害盔甲架。
+          fireball_damage_armor_stand:
+            display-name: Fireball Armor Stand Damage
+            description: Whether fireball explosions can damage armor stands.
+            type: boolean
+            default: false
+            enabled: true
+            material: FIRE_CHARGE
+            icon: minecraft:items/item/fire_charge
           # 生物伤害悬挂实体：非玩家实体是否可以伤害悬挂实体。
           hanging_entity_mob_damage:
             display-name: Hanging Entity Mob Damage
@@ -331,6 +358,33 @@ categories:
             enabled: true
             material: ITEM_FRAME
             icon: minecraft:items/item/item_frame
+          # TNT 伤害悬挂实体：是否允许 TNT 爆炸伤害悬挂实体。
+          tnt_damage_hanging_entity:
+            display-name: TNT Hanging Entity Damage
+            description: Whether TNT explosions can damage hanging entities.
+            type: boolean
+            default: false
+            enabled: true
+            material: TNT
+            icon: minecraft:blocks/block/tnt_side
+          # 末影水晶伤害悬挂实体：是否允许末影水晶爆炸伤害悬挂实体。
+          ender_crystal_damage_hanging_entity:
+            display-name: End Crystal Hanging Entity Damage
+            description: Whether end crystal explosions can damage hanging entities.
+            type: boolean
+            default: false
+            enabled: true
+            material: END_CRYSTAL
+            icon: minecraft:items/item/end_crystal
+          # 火球伤害悬挂实体：是否允许火球爆炸伤害悬挂实体。
+          fireball_damage_hanging_entity:
+            display-name: Fireball Hanging Entity Damage
+            description: Whether fireball explosions can damage hanging entities.
+            type: boolean
+            default: false
+            enabled: true
+            material: FIRE_CHARGE
+            icon: minecraft:items/item/fire_charge
           # 生物破坏坐垫：是否允许生物直接或使用生物发射的弹射物破坏坐垫。
           cushion_mob_damage:
             display-name: Cushion Mob Damage
@@ -349,10 +403,10 @@ categories:
             enabled: true
             material: WHITE_WOOL
             icon: minecraft:blocks/block/white_wool
-      # 分组：爆炸破坏 — TNT、末影水晶、火球、烟花、床与重生锚对方块、实体与装饰实体的破坏。
+      # 分组：爆炸破坏 — TNT、末影水晶、火球、烟花、床与重生锚对方块与实体的破坏。
       explosions:
         display-name: Explosions
-        description: Block, entity and decorative damage caused by TNT, end crystals, fireballs, fireworks, beds and respawn anchors.
+        description: Block and entity damage caused by TNT, end crystals, fireballs, fireworks, beds and respawn anchors.
         material: TNT
         icon: minecraft:blocks/block/tnt_side
         # 权限项 key 为稳定 Flag id，声明顺序即界面显示顺序
@@ -438,60 +492,6 @@ categories:
             enabled: true
             material: FIREWORK_ROCKET
             icon: minecraft:items/item/firework_rocket
-          # TNT 伤害盔甲架：是否允许 TNT 爆炸伤害盔甲架。
-          tnt_damage_armor_stand:
-            display-name: TNT Armor Stand Damage
-            description: Whether TNT explosions can damage armor stands.
-            type: boolean
-            default: false
-            enabled: true
-            material: TNT
-            icon: minecraft:blocks/block/tnt_side
-          # 末影水晶伤害盔甲架：是否允许末影水晶爆炸伤害盔甲架。
-          ender_crystal_damage_armor_stand:
-            display-name: End Crystal Armor Stand Damage
-            description: Whether end crystal explosions can damage armor stands.
-            type: boolean
-            default: false
-            enabled: true
-            material: END_CRYSTAL
-            icon: minecraft:items/item/end_crystal
-          # 火球伤害盔甲架：是否允许火球爆炸伤害盔甲架。
-          fireball_damage_armor_stand:
-            display-name: Fireball Armor Stand Damage
-            description: Whether fireball explosions can damage armor stands.
-            type: boolean
-            default: false
-            enabled: true
-            material: FIRE_CHARGE
-            icon: minecraft:items/item/fire_charge
-          # TNT 伤害悬挂实体：是否允许 TNT 爆炸伤害悬挂实体。
-          tnt_damage_hanging_entity:
-            display-name: TNT Hanging Entity Damage
-            description: Whether TNT explosions can damage hanging entities.
-            type: boolean
-            default: false
-            enabled: true
-            material: TNT
-            icon: minecraft:blocks/block/tnt_side
-          # 末影水晶伤害悬挂实体：是否允许末影水晶爆炸伤害悬挂实体。
-          ender_crystal_damage_hanging_entity:
-            display-name: End Crystal Hanging Entity Damage
-            description: Whether end crystal explosions can damage hanging entities.
-            type: boolean
-            default: false
-            enabled: true
-            material: END_CRYSTAL
-            icon: minecraft:items/item/end_crystal
-          # 火球伤害悬挂实体：是否允许火球爆炸伤害悬挂实体。
-          fireball_damage_hanging_entity:
-            display-name: Fireball Hanging Entity Damage
-            description: Whether fireball explosions can damage hanging entities.
-            type: boolean
-            default: false
-            enabled: true
-            material: FIRE_CHARGE
-            icon: minecraft:items/item/fire_charge
       # 分组：火焰与燃烧 — 火焰蔓延、方块燃烧与高温伤害。
       fire:
         display-name: Fire and Burning
@@ -905,10 +905,10 @@ categories:
             enabled: true
             material: FLINT_AND_STEEL
             icon: minecraft:items/item/flint_and_steel
-      # 分组：装饰实体 — 盔甲架、悬挂实体、展示框及坐垫。
+      # 分组：实体 — 盔甲架、悬挂实体、展示框及坐垫。
       decoration:
-        display-name: Decoration
-        description: Decorative entities and their contents.
+        display-name: Entities
+        description: Armor stands, hanging entities, item frames and cushions.
         material: ITEM_FRAME
         icon: minecraft:items/item/item_frame
         # 权限项 key 为稳定 Flag id，声明顺序即界面显示顺序
