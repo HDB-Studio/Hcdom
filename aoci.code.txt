@@ -497,6 +497,7 @@ ProtectionFlagRoutingTest.java[TB7S]: F:驗證爆炸來源路由涵蓋硫磺方�
 ProtectionSupportTest.java[TB6T]: F:驗證 isGhastFireball 依射手是否為 Ghast 判定，而非共用的 LargeFireball 型別；並覆蓋非火球與 null 輸入。 | R:code:core/src/main/java/cn/lunadeer/dominion/protection/ProtectionSupport.java | A:isGhastFireball(Entity):boolean — Ghast 射手為真；玩家射手、普通實體與 null 均為假。 | S:-
 WindChargeProtectionListenerTest.java[TB5T]: F:驗證 isPlayerWindCharge 僅對 WIND_CHARGE 為真，BREEZE_WIND_CHARGE 與 ARROW 皆假，避免玩家開關誤用於微風火球。 | R:code:core/src/main/java/cn/lunadeer/dominion/protection/WindChargeProtectionListener.java | A:isPlayerWindCharge(String):boolean — 精確匹配 WIND_CHARGE；其他實體型別不得命中玩家開關。 | S:-
 PotionBoundaryProtectionTest.java[TM6S]: F:药水边界内部使用判定测试，验证同领地内投掷视为内部、外部进入不受豁免且允许时不需豁免 | R:code:core/src/main/java/cn/lunadeer/dominion/protection/PotionBoundaryProtectionListener.java | A:isInternalUse | S:-
+SpecialAttackDamageFlagTest.java[TM6S]: F:特殊攻击伤害旗标路由测试，验证唤魔者尖牙、监守者音爆与守卫者激光映射到专用旗标且无来源时按伤害原因判定 | R:code:core/src/main/java/cn/lunadeer/dominion/protection/EntityProtectionListener.java | A:specialAttackDamageFlag | S:-
 
 ===C:/Users/chcct/Documents/HOTCOCO/hcdom/core/src/test/java/cn/lunadeer/dominion/storage/===
 CushionFlagMigrationTest.java[TP7T]: F:驗證 CUSHION 四旗標升級預設為拒絕，覆蓋 dominion/member/group/template；reconcile 後操作者改回 true 不再被覆蓋。 | R:code:core/src/main/java/cn/lunadeer/dominion/storage/FlagReconciler.java, code:api/src/main/java/cn/lunadeer/dominion/api/dtos/flag/Flags.java | A:reconcile():SyncResult — 首次新增 10 項變更且四表旗標為 false；二次 reconcile 變更數為 0 並保留操作者設定。 | S:-
