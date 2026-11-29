@@ -58,7 +58,7 @@ public class Configuration extends ConfigurationFile {
     }
 
     @Comments("请勿修改此值。")
-    public static int version = 4;  // <<<<<< When you change the configuration, you should increment this value.
+    public static int version = 5;  // <<<<<< When you change the configuration, you should increment this value.
 
     @Comments("数据库设置。")
     public static Database database = new Database();
