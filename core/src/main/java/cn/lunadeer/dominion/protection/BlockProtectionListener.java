@@ -8,6 +8,7 @@ import cn.lunadeer.dominion.misc.Others;
 import org.bukkit.Location;
 import org.bukkit.Material;
 import org.bukkit.block.Block;
+import org.bukkit.block.BlockFace;
 import org.bukkit.block.DoubleChest;
 import org.bukkit.entity.Enderman;
 import org.bukkit.entity.EnderDragon;
@@ -243,6 +244,12 @@ public class BlockProtectionListener implements Listener {
 
     @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
     public void onPistonExtend(BlockPistonExtendEvent event) {
+        // The moved blocks never include the piston head itself; a piston placed right next
+        // to the border would otherwise extend its head into the dominion unopposed.
+        if (pistonHeadDenied(event.getBlock(), event.getDirection())) {
+            event.setCancelled(true);
+            return;
+        }
         handlePistonMove(event, event.getBlocks(), event.getDirection());
     }
 
@@ -251,8 +258,25 @@ public class BlockProtectionListener implements Listener {
         handlePistonMove(event, event.getBlocks(), event.getDirection());
     }
 
+    /**
+     * Returns whether extending the piston would put its head across a border.
+     * <p>
+     * The destination head block decides for an inward extension; for an outward extension
+     * the piston base decides, matching the "moving out" rule used for moved blocks.
+     */
+    static boolean pistonHeadDenied(Block piston, BlockFace direction) {
+        Block head = piston.getRelative(direction);
+        if (crossesBoundary(piston, head)) {
+            return !ProtectionSupport.isAllowed(head, Flags.PISTON_OUTSIDE);
+        }
+        if (crossesBoundary(head, piston)) {
+            return !ProtectionSupport.isAllowed(piston, Flags.PISTON_OUTSIDE);
+        }
+        return false;
+    }
+
     private void handlePistonMove(org.bukkit.event.Cancellable event, List<Block> blocks,
-                                  org.bukkit.block.BlockFace direction) {
+                                  BlockFace direction) {
         for (Block block : blocks) {
             Block target = block.getRelative(direction);
             // Moving into a dominion: the destination location decides.

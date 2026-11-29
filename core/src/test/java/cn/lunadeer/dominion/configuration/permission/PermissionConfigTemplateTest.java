@@ -134,7 +134,7 @@ class PermissionConfigTemplateTest {
     }
 
     @Test
-    void bundledPresetKeepsTeleportHiddenAndOpensNetherPortalSwitch() throws Exception {
+    void bundledPresetKeepsTeleportAndNetherPortalSwitchHidden() throws Exception {
         PermissionSchema schema = loadBundledTemplate();
 
         // Product decision for this server preset: teleport stays hidden and is treated as
@@ -142,10 +142,10 @@ class PermissionConfigTemplateTest {
         assertFalse(schema.option(Flags.TELEPORT.getFlagName()).enabled());
         assertTrue(schema.option(Flags.TELEPORT.getFlagName()).defaultValue());
 
-        // The portal switch is implemented, so it must be reachable in the UI while defaulting
-        // to "allow" for existing and new dominions.
+        // Product decision for this server preset: the portal switch is implemented but stays
+        // hidden and off, matching the server data file.
         PermissionOption portal = schema.option(Flags.NETHER_PORTAL_CREATE.getFlagName());
-        assertTrue(portal.enabled());
+        assertFalse(portal.enabled());
         assertFalse(portal.defaultValue());
     }
 

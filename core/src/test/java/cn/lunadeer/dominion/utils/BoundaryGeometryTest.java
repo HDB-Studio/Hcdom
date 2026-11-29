@@ -6,6 +6,7 @@ import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class BoundaryGeometryTest {
@@ -46,6 +47,43 @@ class BoundaryGeometryTest {
         Location south = BoundaryGeometry.pushOutside(new Location(null, 8, 70, 15), CUBOID, 2);
         assertEquals(18.0, south.getZ(), 0.001);
         assertEquals(8.0, south.getX(), 0.001);
+    }
+
+    @Test
+    void clampBeforeEntryStopsOnTheEnteredVerticalFace() {
+        Location clamped = BoundaryGeometry.clampBeforeEntry(
+                new Location(null, 17, 10, 8), new Location(null, 15, 10, 8), CUBOID, 0.05);
+        assertEquals(16.05, clamped.getX(), 0.001);
+        assertEquals(10.0, clamped.getY(), 0.001);
+        assertEquals(8.0, clamped.getZ(), 0.001);
+    }
+
+    @Test
+    void clampBeforeEntryStopsOnTheTopFaceWhenFallingIn() {
+        Location clamped = BoundaryGeometry.clampBeforeEntry(
+                new Location(null, 8, 70, 8), new Location(null, 8, 60, 8), CUBOID, 0.05);
+        assertEquals(8.0, clamped.getX(), 0.001);
+        assertEquals(64.05, clamped.getY(), 0.001);
+        assertEquals(8.0, clamped.getZ(), 0.001);
+    }
+
+    @Test
+    void clampBeforeEntryIgnoresSegmentsThatDoNotEnter() {
+        assertNull(BoundaryGeometry.clampBeforeEntry(
+                new Location(null, 8, 10, 8), new Location(null, 7, 10, 8), CUBOID, 0.05),
+                "a segment that starts inside is not an entry");
+        assertNull(BoundaryGeometry.clampBeforeEntry(
+                new Location(null, 17, 10, 8), new Location(null, 18, 10, 8), CUBOID, 0.05),
+                "a segment outside the cuboid is not an entry");
+    }
+
+    @Test
+    void horizontalClampKeepsTheYCoordinateAndAppliesPadding() {
+        Location clamped = BoundaryGeometry.clampBeforeHorizontalEntry(
+                new Location(null, 18, 70, 8), new Location(null, 15, 70, 8), CUBOID, 1.0, 1.0, 0.05);
+        assertEquals(17.05, clamped.getX(), 0.001);
+        assertEquals(70.0, clamped.getY(), 0.001);
+        assertEquals(8.0, clamped.getZ(), 0.001);
     }
 
     @Test

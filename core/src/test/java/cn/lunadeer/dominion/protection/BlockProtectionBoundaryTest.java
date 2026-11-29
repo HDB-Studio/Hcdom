@@ -96,6 +96,10 @@ class BlockProtectionBoundaryTest {
         Block inside = blockAt(world, 0, 64, 0);
         Block outside = blockAt(world, 1, 64, 0);
         when(inside.getRelative(BlockFace.EAST)).thenReturn(outside);
+        // Keep the piston head check out of the way: both base and head are wilderness.
+        Block pistonBase = blockAt(world, 300, 64, 300);
+        Block pistonHead = blockAt(world, 301, 64, 300);
+        when(pistonBase.getRelative(BlockFace.EAST)).thenReturn(pistonHead);
         DominionDTO dominion = dominion(1);
         CacheManager manager = mock(CacheManager.class);
         CacheManager previous = CacheManager.instance;
@@ -103,6 +107,8 @@ class BlockProtectionBoundaryTest {
         try {
             when(manager.getDominion(inside.getLocation())).thenReturn(dominion);
             when(manager.getDominion(outside.getLocation())).thenReturn(null);
+            when(manager.getDominion(pistonBase.getLocation())).thenReturn(null);
+            when(manager.getDominion(pistonHead.getLocation())).thenReturn(null);
 
             JavaPlugin plugin = mock(JavaPlugin.class);
             org.bukkit.Server server = mock(org.bukkit.Server.class);
@@ -111,6 +117,7 @@ class BlockProtectionBoundaryTest {
             when(server.getPluginManager()).thenReturn(pluginManager);
 
             BlockPistonExtendEvent event = mock(BlockPistonExtendEvent.class);
+            when(event.getBlock()).thenReturn(pistonBase);
             when(event.getBlocks()).thenReturn(List.of(inside));
             when(event.getDirection()).thenReturn(BlockFace.EAST);
 
@@ -122,6 +129,76 @@ class BlockProtectionBoundaryTest {
 
                 support.verify(() -> ProtectionSupport.denyEnvironment(
                         eq(inside.getLocation()), eq(Flags.PISTON_OUTSIDE), eq(event)));
+            }
+        } finally {
+            CacheManager.instance = previous;
+        }
+    }
+
+    @Test
+    void pistonHeadEnteringADominionIsDenied() {
+        World world = mock(World.class);
+        Block piston = blockAt(world, -1, 64, 0);
+        Block head = blockAt(world, 0, 64, 0);
+        when(piston.getRelative(BlockFace.EAST)).thenReturn(head);
+        DominionDTO dominion = dominion(1);
+        CacheManager manager = mock(CacheManager.class);
+        CacheManager previous = CacheManager.instance;
+        CacheManager.instance = manager;
+        try {
+            when(manager.getDominion(piston.getLocation())).thenReturn(null);
+            when(manager.getDominion(head.getLocation())).thenReturn(dominion);
+
+            try (MockedStatic<ProtectionSupport> support = mockStatic(ProtectionSupport.class)) {
+                support.when(() -> ProtectionSupport.isAllowed(head, Flags.PISTON_OUTSIDE)).thenReturn(false);
+
+                assertTrue(BlockProtectionListener.pistonHeadDenied(piston, BlockFace.EAST),
+                        "a piston head pushed into a denying dominion must be blocked");
+            }
+        } finally {
+            CacheManager.instance = previous;
+        }
+    }
+
+    @Test
+    void pistonHeadInsideTheSameDominionIsAllowed() {
+        World world = mock(World.class);
+        Block piston = blockAt(world, 0, 64, 0);
+        Block head = blockAt(world, 1, 64, 0);
+        when(piston.getRelative(BlockFace.EAST)).thenReturn(head);
+        DominionDTO dominion = dominion(1);
+        CacheManager manager = mock(CacheManager.class);
+        CacheManager previous = CacheManager.instance;
+        CacheManager.instance = manager;
+        try {
+            when(manager.getDominion(piston.getLocation())).thenReturn(dominion);
+            when(manager.getDominion(head.getLocation())).thenReturn(dominion);
+
+            assertFalse(BlockProtectionListener.pistonHeadDenied(piston, BlockFace.EAST));
+        } finally {
+            CacheManager.instance = previous;
+        }
+    }
+
+    @Test
+    void pistonHeadLeavingADenyingDominionIsDeniedByTheSource() {
+        World world = mock(World.class);
+        Block piston = blockAt(world, 0, 64, 0);
+        Block head = blockAt(world, 1, 64, 0);
+        when(piston.getRelative(BlockFace.EAST)).thenReturn(head);
+        DominionDTO dominion = dominion(1);
+        CacheManager manager = mock(CacheManager.class);
+        CacheManager previous = CacheManager.instance;
+        CacheManager.instance = manager;
+        try {
+            when(manager.getDominion(piston.getLocation())).thenReturn(dominion);
+            when(manager.getDominion(head.getLocation())).thenReturn(null);
+
+            try (MockedStatic<ProtectionSupport> support = mockStatic(ProtectionSupport.class)) {
+                support.when(() -> ProtectionSupport.isAllowed(piston, Flags.PISTON_OUTSIDE)).thenReturn(false);
+
+                assertTrue(BlockProtectionListener.pistonHeadDenied(piston, BlockFace.EAST),
+                        "pushing the head out of a denying dominion must be blocked by the source");
             }
         } finally {
             CacheManager.instance = previous;

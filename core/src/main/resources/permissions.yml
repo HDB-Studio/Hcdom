@@ -597,7 +597,7 @@ categories:
             description: Whether to block Nether portal travel and destination portal generation when the destination has no portal and its anchor is inside a dominion. Existing destination portals are allowed.
             type: boolean
             default: false
-            enabled: true
+            enabled: false
             material: OBSIDIAN
             icon: minecraft:blocks/block/obsidian
             # 阻止传送时显示给玩家的提示，支持 & 颜色代码；留空或删除则使用内置文本。

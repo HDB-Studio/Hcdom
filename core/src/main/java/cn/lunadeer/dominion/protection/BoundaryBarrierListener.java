@@ -13,11 +13,15 @@ import org.bukkit.entity.FallingBlock;
 import org.bukkit.entity.Item;
 import org.bukkit.entity.Projectile;
 import org.bukkit.entity.TNTPrimed;
+import org.bukkit.entity.ThrownPotion;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
+import org.bukkit.event.entity.EntityChangeBlockEvent;
 import org.bukkit.event.entity.EntitySpawnEvent;
+import org.bukkit.event.entity.ExplosionPrimeEvent;
 import org.bukkit.event.entity.ItemSpawnEvent;
+import org.bukkit.event.entity.ProjectileHitEvent;
 import org.bukkit.event.entity.ProjectileLaunchEvent;
 import org.bukkit.plugin.java.JavaPlugin;
 import org.bukkit.util.Vector;
@@ -34,10 +38,14 @@ import static cn.lunadeer.dominion.utils.Misc.isPaper;
  * Simulates an invisible wall on the vertical borders of a dominion for item entities and
  * projectiles.
  * <p>
- * Bukkit fires no movement event for items or non-living projectiles, so each tracked entity
- * gets a lightweight repeating task on its own region/entity scheduler (Folia safe). The
- * task samples the travelled segment and pushes the entity back to the last allowed position
- * as soon as it would enter a dominion whose {@link Flags#ITEM_BOUNDARY} is denied.
+ * Bukkit fires no cancellable movement event for items or non-living projectiles, so each
+ * tracked entity gets a lightweight repeating task on its own region/entity scheduler
+ * (Folia safe). The task samples the travelled segment and clamps the entity to the border
+ * instead of restoring the previous position, so the stop is not a visible bounce.
+ * <p>
+ * Where a cancellable source event exists, the effect is stopped before it is applied:
+ * a falling block landing, a primed TNT exploding and a projectile impact inside a denied
+ * claim are cancelled when the entity came from outside.
  * <p>
  * Only entering is blocked: an item that already spawned inside a claim may still leave.
  * The tracking budget is bounded so a large farm cannot flood the scheduler.
@@ -47,7 +55,9 @@ public class BoundaryBarrierListener implements Listener {
     /** How often a projectile position is sampled, in ticks. */
     private static final int PROJECTILE_PERIOD_TICKS = 2;
     /** How often an item position is sampled, in ticks. */
-    private static final int ITEM_PERIOD_TICKS = 10;
+    private static final int ITEM_PERIOD_TICKS = 4;
+    /** How far outside the border a clamped entity is kept, so it is never "inside". */
+    private static final double CLAMP_MARGIN = 0.05;
     /** Items stop being tracked after this many ticks, when they have normally settled. */
     private static final int ITEM_TRACK_TICKS = 400;
     /** Upper bound of concurrently tracked entities. */
@@ -147,20 +157,28 @@ public class BoundaryBarrierListener implements Listener {
                 lastAllowed.put(id, current);
                 return;
             }
-            if (!crossesIntoDeniedDominion(previous, current)) {
+            DominionDTO crossing = firstDeniedDominion(previous, current);
+            if (crossing == null) {
                 lastAllowed.put(id, current);
                 return;
             }
-            // Keep the entity outside: restore the last position where it was still allowed.
-            // Region threading (Folia) rejects the synchronous teleport.
+            // Keep the entity outside by stopping it on the border face. Restoring the
+            // previous position used to look like a bounce; clamping stays where the wall
+            // should be. Region threading (Folia) rejects the synchronous teleport.
+            Location clamped = BoundaryGeometry.clampBeforeEntry(
+                    previous, current, crossing.getCuboid(), CLAMP_MARGIN);
+            if (clamped == null) {
+                clamped = previous;
+            }
             if (isPaper()) {
-                entity.teleportAsync(previous);
+                entity.teleportAsync(clamped);
             } else {
-                entity.teleport(previous);
+                entity.teleport(clamped);
             }
             if (entity instanceof Projectile projectile) {
                 projectile.setVelocity(new Vector(0, 0, 0));
             }
+            lastAllowed.put(id, clamped);
         }, entity, 1, periodTicks);
     }
 
@@ -173,12 +191,12 @@ public class BoundaryBarrierListener implements Listener {
     }
 
     /**
-     * Samples the segment travelled since the previous tick and reports whether it enters a
-     * dominion that denies {@link Flags#ITEM_BOUNDARY}.
+     * Samples the segment travelled since the previous tick and returns the first dominion
+     * that denies {@link Flags#ITEM_BOUNDARY} and is entered by the entity.
      */
-    static boolean crossesIntoDeniedDominion(Location from, Location to) {
+    static @Nullable DominionDTO firstDeniedDominion(Location from, Location to) {
         if (from.getWorld() == null || from.getWorld() != to.getWorld()) {
-            return false;
+            return null;
         }
         double dx = to.getX() - from.getX();
         double dz = to.getZ() - from.getZ();
@@ -204,10 +222,114 @@ public class BoundaryBarrierListener implements Listener {
                 continue;
             }
             if (BoundaryGeometry.containsInclusive(dominion.getCuboid(), sample)) {
-                return true;
+                return dominion;
             }
         }
-        return false;
+        return null;
+    }
+
+    static boolean crossesIntoDeniedDominion(Location from, Location to) {
+        return firstDeniedDominion(from, to) != null;
+    }
+
+    /**
+     * Cancels a falling block landing inside a claim it entered from outside, before the
+     * block is placed. {@link Flags#GRAVITY_BLOCK} keeps governing ordinary landings.
+     */
+    @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
+    public void onFallingBlockLand(EntityChangeBlockEvent event) {
+        if (!Flags.ITEM_BOUNDARY.getEnable()) {
+            return;
+        }
+        if (!(event.getEntity() instanceof FallingBlock falling)) {
+            return;
+        }
+        DominionDTO denied = deniedBoundaryDominion(event.getBlock().getLocation());
+        if (denied == null || !originatedOutside(falling, denied)) {
+            return;
+        }
+        event.setCancelled(true);
+        falling.remove();
+    }
+
+    /**
+     * Cancels a primed TNT explosion inside a claim the TNT reached from outside. TNT primed
+     * and kept inside a claim is left to the explosion switches.
+     */
+    @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
+    public void onExplosionPrime(ExplosionPrimeEvent event) {
+        if (!Flags.ITEM_BOUNDARY.getEnable()) {
+            return;
+        }
+        if (!(event.getEntity() instanceof TNTPrimed tnt)) {
+            return;
+        }
+        DominionDTO denied = deniedBoundaryDominion(tnt.getLocation());
+        if (denied == null || !originatedOutside(tnt, denied)) {
+            return;
+        }
+        event.setCancelled(true);
+        tnt.remove();
+    }
+
+    /**
+     * Cancels a projectile impact inside a claim it reached from outside, before the impact
+     * effect (ignition, block change, ...) is applied. Thrown potions keep their own
+     * {@code potion_boundary} listener.
+     */
+    @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
+    public void onProjectileHit(ProjectileHitEvent event) {
+        if (!Flags.ITEM_BOUNDARY.getEnable()) {
+            return;
+        }
+        Projectile projectile = event.getEntity();
+        if (projectile instanceof ThrownPotion) {
+            return;
+        }
+        Location hit = hitLocation(event, projectile);
+        DominionDTO denied = deniedBoundaryDominion(hit);
+        if (denied == null || !originatedOutside(projectile, denied)) {
+            return;
+        }
+        event.setCancelled(true);
+        projectile.remove();
+    }
+
+    private static Location hitLocation(ProjectileHitEvent event, Projectile projectile) {
+        if (event.getHitBlock() != null) {
+            return event.getHitBlock().getLocation();
+        }
+        if (event.getHitEntity() != null) {
+            return event.getHitEntity().getLocation();
+        }
+        return projectile.getLocation();
+    }
+
+    /** Resolves a dominion at the position that denies the item/projectile boundary. */
+    private static @Nullable DominionDTO deniedBoundaryDominion(Location location) {
+        if (location == null || location.getWorld() == null) {
+            return null;
+        }
+        DominionDTO dominion = CacheManager.instance.getDominion(location);
+        if (dominion == null || dominion.getWorld() == null) {
+            return null;
+        }
+        return dominion.getEnvFlagValue(Flags.ITEM_BOUNDARY) ? null : dominion;
+    }
+
+    /**
+     * Returns whether the tracked entity last stood outside the given dominion. Untracked
+     * entities are never cancelled, so a reload cannot break normal use inside a claim.
+     */
+    private boolean originatedOutside(Entity entity, DominionDTO dominion) {
+        Location last = lastAllowed.get(entity.getUniqueId());
+        if (last == null || last.getWorld() == null) {
+            return false;
+        }
+        if (!last.getWorld().equals(dominion.getWorld())) {
+            return true;
+        }
+        return !BoundaryGeometry.containsInclusive(dominion.getCuboid(), last);
     }
 
     /**
