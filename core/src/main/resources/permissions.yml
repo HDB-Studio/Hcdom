@@ -361,6 +361,33 @@ categories:
             enabled: true
             material: ARROW
             icon: minecraft:items/item/arrow
+          # 唤魔者尖牙：是否允许唤魔者尖牙伤害玩家与实体。
+          evoker_fangs_damage:
+            display-name: Evoker Fangs Damage
+            description: Whether evoker fangs can damage players and entities in this dominion.
+            type: boolean
+            default: false
+            enabled: true
+            material: EVOKER_SPAWN_EGG
+            icon: minecraft:items/item/evoker_spawn_egg
+          # 坚守者声波：是否允许坚守者声波攻击伤害玩家与实体。
+          warden_sonic_boom_damage:
+            display-name: Warden Sonic Boom Damage
+            description: Whether the warden sonic boom can damage players and entities in this dominion.
+            type: boolean
+            default: false
+            enabled: true
+            material: WARDEN_SPAWN_EGG
+            icon: minecraft:items/item/warden_spawn_egg
+          # 守卫者激光：是否允许守卫者与远古守卫者的激光伤害玩家与实体。
+          guardian_laser_damage:
+            display-name: Guardian Laser Damage
+            description: Whether guardian and elder guardian laser beams can damage players and entities in this dominion.
+            type: boolean
+            default: false
+            enabled: true
+            material: GUARDIAN_SPAWN_EGG
+            icon: minecraft:items/item/guardian_spawn_egg
       # 分组：生物伤害与物品 — 怪物伤害玩家与生物掉落物品。
       creature-items:
         display-name: Creature Damage and Items

@@ -11,6 +11,7 @@ import org.bukkit.entity.Display;
 import org.bukkit.entity.Enderman;
 import org.bukkit.entity.Entity;
 import org.bukkit.entity.EvokerFangs;
+import org.bukkit.entity.Guardian;
 import org.bukkit.entity.Hanging;
 import org.bukkit.entity.ItemFrame;
 import org.bukkit.entity.LivingEntity;
@@ -48,6 +49,13 @@ public class EntityProtectionListener implements Listener {
             Player shooter = playerShooter(damager);
             if (shooter != null) {
                 routeProjectileDamage(shooter, victim, event);
+                return;
+            }
+            // Special creature attacks (evoker fangs, warden sonic boom, guardian laser) get
+            // their own switches and win over the general monster/decoration switches.
+            EnvFlag specialFlag = specialAttackDamageFlag(event.getCause(), damager);
+            if (specialFlag != null) {
+                ProtectionSupport.denyEnvironment(victim.getLocation(), specialFlag, event);
                 return;
             }
             // A dedicated explosion switch always wins over the general creature switches;
@@ -156,6 +164,28 @@ public class EntityProtectionListener implements Listener {
         };
     }
 
+    /**
+     * Maps a special creature attack to its dedicated switch.
+     * <p>
+     * The switch covers every victim, including decorative entities and vehicles, so it is
+     * checked before {@code monster_damage} and {@code armor_stand_mob_damage}.
+     *
+     * @return the flag that guards this attack, or {@code null} for ordinary damage
+     */
+    static @Nullable EnvFlag specialAttackDamageFlag(@Nullable EntityDamageEvent.DamageCause cause,
+                                                     @Nullable Entity damager) {
+        if (damager instanceof EvokerFangs) {
+            return Flags.EVOKER_FANGS_DAMAGE;
+        }
+        if (cause == EntityDamageEvent.DamageCause.SONIC_BOOM) {
+            return Flags.WARDEN_SONIC_BOOM_DAMAGE;
+        }
+        if (damager instanceof Guardian) {
+            return Flags.GUARDIAN_LASER_DAMAGE;
+        }
+        return null;
+    }
+
     /** Endermen teleporting inside a dominion are governed by their own switch. */
     @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
     public void onEntityTeleport(EntityTeleportEvent event) {
@@ -195,6 +225,11 @@ public class EntityProtectionListener implements Listener {
                     return;
                 }
                 ProtectionSupport.denyEnvironment(hanging.getLocation(), explosionFlag, event);
+                return;
+            }
+            EnvFlag specialFlag = specialAttackDamageFlag(null, event.getRemover());
+            if (specialFlag != null) {
+                ProtectionSupport.denyEnvironment(hanging.getLocation(), specialFlag, event);
                 return;
             }
             // A creature or its projectile can remove a hanging entity without a player.
@@ -238,6 +273,11 @@ public class EntityProtectionListener implements Listener {
                 return;
             }
             ProtectionSupport.denyEnvironment(event.getVehicle().getLocation(), explosionFlag, event);
+            return;
+        }
+        EnvFlag specialFlag = specialAttackDamageFlag(null, attacker);
+        if (specialFlag != null) {
+            ProtectionSupport.denyEnvironment(event.getVehicle().getLocation(), specialFlag, event);
             return;
         }
         if (isCreatureDamageSource(attacker)) {

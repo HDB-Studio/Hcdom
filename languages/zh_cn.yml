@@ -167,6 +167,15 @@ flags:
   mob_projectile:
     display-name: 生物弹射物
     description: 是否允许非玩家生物在领地内发射弹射物。
+  evoker_fangs_damage:
+    display-name: 唤魔者尖牙伤害
+    description: 是否允许唤魔者尖牙伤害领地内的玩家与实体。
+  warden_sonic_boom_damage:
+    display-name: 坚守者声波伤害
+    description: 是否允许坚守者声波攻击伤害领地内的玩家与实体。
+  guardian_laser_damage:
+    display-name: 守卫者激光伤害
+    description: 是否允许守卫者与远古守卫者的激光伤害领地内的玩家与实体。
   show_border:
     display-name: 显示边界
     description: 玩家进入时显示领地边界。

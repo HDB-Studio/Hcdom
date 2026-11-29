@@ -540,6 +540,21 @@ public class Flags {
         public static final EnvFlag MOB_PROJECTILE = new EnvFlag("mob_projectile", "Mob Projectile",
                         "Whether non-player creatures can launch projectiles in this dominion.",
                         false, true, Material.ARROW, "minecraft:items/item/arrow");
+        /** Controls evoker fangs damaging players and entities. */
+        public static final EnvFlag EVOKER_FANGS_DAMAGE = new EnvFlag("evoker_fangs_damage",
+                        "Evoker Fangs Damage",
+                        "Whether evoker fangs can damage players and entities in this dominion.",
+                        false, true, Material.EVOKER_SPAWN_EGG, "minecraft:items/item/evoker_spawn_egg");
+        /** Controls the warden sonic boom damaging players and entities. */
+        public static final EnvFlag WARDEN_SONIC_BOOM_DAMAGE = new EnvFlag("warden_sonic_boom_damage",
+                        "Warden Sonic Boom Damage",
+                        "Whether the warden sonic boom can damage players and entities in this dominion.",
+                        false, true, Material.WARDEN_SPAWN_EGG, "minecraft:items/item/warden_spawn_egg");
+        /** Controls guardian and elder guardian laser damage. */
+        public static final EnvFlag GUARDIAN_LASER_DAMAGE = new EnvFlag("guardian_laser_damage",
+                        "Guardian Laser Damage",
+                        "Whether guardian and elder guardian laser beams can damage players and entities in this dominion.",
+                        false, true, Material.GUARDIAN_SPAWN_EGG, "minecraft:items/item/guardian_spawn_egg");
         /**
          * Read-only compatibility alias retained for historical migrations.
          *
