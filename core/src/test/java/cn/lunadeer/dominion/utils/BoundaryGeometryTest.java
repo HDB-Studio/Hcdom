@@ -87,6 +87,15 @@ class BoundaryGeometryTest {
     }
 
     @Test
+    void horizontalPushKeepsAVehicleOutsideThePaddedBox() {
+        Location pushed = BoundaryGeometry.pushOutsideHorizontally(
+                new Location(null, 15.5, 70, 8), CUBOID, 1.0, 1.0, 0.05);
+        assertEquals(17.05, pushed.getX(), 0.001);
+        assertEquals(70.0, pushed.getY(), 0.001);
+        assertEquals(8.0, pushed.getZ(), 0.001);
+    }
+
+    @Test
     void nearestFacePointStaysOnTheClosestPlane() {
         Location east = BoundaryGeometry.nearestFacePoint(new Location(null, 17, 70, 8), CUBOID);
         assertEquals(16.0, east.getX(), 0.001);

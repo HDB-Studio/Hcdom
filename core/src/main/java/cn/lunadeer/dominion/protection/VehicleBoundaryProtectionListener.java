@@ -51,9 +51,12 @@ public class VehicleBoundaryProtectionListener implements Listener {
     private static final int MAX_TRACKED = 512;
     /** How far outside the border a clamped vehicle is kept, so it is never "inside". */
     private static final double CLAMP_MARGIN = 0.05;
+    /** While a vehicle keeps pushing into a denied border, keep it blocked for this long. */
+    private static final long BLOCK_WINDOW_MILLIS = 1000L;
 
     private final Map<UUID, Location> lastAllowed = new ConcurrentHashMap<>();
     private final Set<UUID> tracked = ConcurrentHashMap.newKeySet();
+    private final Map<UUID, Long> blockedUntil = new ConcurrentHashMap<>();
 
     public VehicleBoundaryProtectionListener(JavaPlugin plugin) {
         plugin.getServer().getPluginManager().registerEvents(this, plugin);
@@ -72,11 +75,12 @@ public class VehicleBoundaryProtectionListener implements Listener {
                 || from.getWorld() == null || from.getWorld() != to.getWorld()) {
             return;
         }
-        DominionDTO crossing = firstBlockedDominion(vehicle, from, to);
+        DominionDTO crossing = blockingDominion(vehicle, from, to);
         if (crossing != null) {
             Location clamped = clampAtBorder(vehicle, from, to, crossing);
             pushBack(vehicle, clamped);
             lastAllowed.put(vehicle.getUniqueId(), clamped);
+            blockedUntil.put(vehicle.getUniqueId(), System.currentTimeMillis() + BLOCK_WINDOW_MILLIS);
         }
     }
 
@@ -123,6 +127,7 @@ public class VehicleBoundaryProtectionListener implements Listener {
             if (!vehicle.isValid()) {
                 tracked.remove(id);
                 lastAllowed.remove(id);
+                blockedUntil.remove(id);
                 if (handle[0] != null) {
                     handle[0].cancel();
                 }
@@ -134,20 +139,23 @@ public class VehicleBoundaryProtectionListener implements Listener {
                 lastAllowed.put(id, current);
                 return;
             }
-            DominionDTO crossing = firstBlockedDominion(vehicle, previous, current);
+            DominionDTO crossing = blockingDominion(vehicle, previous, current);
             if (crossing != null) {
                 Location clamped = clampAtBorder(vehicle, previous, current, crossing);
                 pushBack(vehicle, clamped);
                 lastAllowed.put(id, clamped);
+                blockedUntil.put(id, System.currentTimeMillis() + BLOCK_WINDOW_MILLIS);
                 return;
             }
+            blockedUntil.remove(id);
             lastAllowed.put(id, current);
         }, vehicle, 1, SAMPLE_PERIOD_TICKS);
     }
 
     /**
      * Computes where the vehicle should stop: on the claim border padded by its collision
-     * box. Falls back to the previous position when the segment cannot be clamped.
+     * box. When the vehicle already touches the border, pushes it out through the nearest
+     * face instead of restoring the previous position, which caused a visible stutter.
      */
     private static Location clampAtBorder(Vehicle vehicle, Location from, Location to,
                                           DominionDTO crossing) {
@@ -156,18 +164,75 @@ public class VehicleBoundaryProtectionListener implements Listener {
         double halfLength = box == null ? 0.5 : box.getWidthZ() / 2.0;
         Location clamped = BoundaryGeometry.clampBeforeHorizontalEntry(from, to, crossing.getCuboid(),
                 halfWidth + CLAMP_MARGIN, halfLength + CLAMP_MARGIN, CLAMP_MARGIN);
-        return clamped == null ? from : clamped;
+        if (clamped != null) {
+            return clamped;
+        }
+        return BoundaryGeometry.pushOutsideHorizontally(to, crossing.getCuboid(),
+                halfWidth + CLAMP_MARGIN, halfLength + CLAMP_MARGIN, CLAMP_MARGIN);
     }
 
     private static void pushBack(Vehicle vehicle, Location safe) {
-        // Region threading (Folia) rejects the synchronous teleport: it must be the async one.
-        if (isPaper()) {
-            vehicle.teleportAsync(safe);
-        } else {
-            vehicle.teleport(safe);
+        Location current = vehicle.getLocation();
+        // While the player keeps pushing, the clamp target is the same border point every
+        // tick. Skipping the redundant teleport avoids the back-and-forth jitter.
+        boolean moved = current.getWorld() != safe.getWorld()
+                || current.distanceSquared(safe) > 1.0E-4;
+        if (moved) {
+            // Region threading (Folia) rejects the synchronous teleport: it must be async.
+            if (isPaper()) {
+                vehicle.teleportAsync(safe);
+            } else {
+                vehicle.teleport(safe);
+            }
         }
         vehicle.setVelocity(new Vector(0, 0, 0));
         XLogger.debug("Blocked vehicle {0} at the dominion border", vehicle.getType());
+    }
+
+    /**
+     * Returns the dominion that should block this movement. While a vehicle is already
+     * pressed against the border, any overlap with the destination box counts, even through
+     * the previous-position exemption, so it does not alternate between blocked and allowed.
+     */
+    private @Nullable DominionDTO blockingDominion(Vehicle vehicle, Location from, Location to) {
+        DominionDTO crossing = firstBlockedDominion(vehicle, from, to);
+        if (crossing != null) {
+            return crossing;
+        }
+        return isBlocked(vehicle.getUniqueId()) ? overlappingDeniedDominion(vehicle, to) : null;
+    }
+
+    private boolean isBlocked(UUID id) {
+        Long until = blockedUntil.get(id);
+        if (until == null) {
+            return false;
+        }
+        if (until <= System.currentTimeMillis()) {
+            blockedUntil.remove(id);
+            return false;
+        }
+        return true;
+    }
+
+    /** Returns a denying dominion the destination collision box overlaps, ignoring the origin. */
+    private static @Nullable DominionDTO overlappingDeniedDominion(Vehicle vehicle, Location to) {
+        BoundingBox box = destinationBox(vehicle, to);
+        if (box == null) {
+            return null;
+        }
+        for (Location sample : samples(box, to)) {
+            DominionDTO dominion = CacheManager.instance.getDominion(sample);
+            if (dominion == null || dominion.getWorld() == null) {
+                continue;
+            }
+            if (dominion.getEnvFlagValue(Flags.VEHICLE_BOUNDARY)) {
+                continue;
+            }
+            if (BoundaryGeometry.containsHorizontally(dominion.getCuboid(), sample)) {
+                return dominion;
+            }
+        }
+        return null;
     }
 
     private static @Nullable DominionDTO firstBlockedDominion(Vehicle vehicle, Location from, Location to) {

@@ -120,10 +120,26 @@ public class BoundaryBarrierListener implements Listener {
         if (entity == null) {
             return false;
         }
+        // Potions are handled by their own boundary listener (splash, lingering cloud).
+        if (entity instanceof ThrownPotion) {
+            return false;
+        }
         return entity instanceof Item
                 || entity instanceof Projectile
                 || entity instanceof TNTPrimed
                 || entity instanceof FallingBlock;
+    }
+
+    /**
+     * Returns whether the projectile stays in the world after it stops. Arrows and tridents
+     * can be left stuck on the border; fireballs, snowballs, eggs and similar projectiles
+     * disappear on impact, so a stopped one would otherwise hover in the air.
+     */
+    static boolean leavesEntityBehind(Projectile projectile) {
+        return switch (projectile.getType().name()) {
+            case "ARROW", "SPECTRAL_ARROW", "TRIDENT" -> true;
+            default -> false;
+        };
     }
 
     private void track(Entity entity, int periodTicks, int maxTicks) {
@@ -169,6 +185,13 @@ public class BoundaryBarrierListener implements Listener {
                     previous, current, crossing.getCuboid(), CLAMP_MARGIN);
             if (clamped == null) {
                 clamped = previous;
+            }
+            if (entity instanceof Projectile projectile && !leavesEntityBehind(projectile)) {
+                // Fireballs, snowballs, eggs and similar projectiles vanish on impact. A
+                // velocity-zeroed one would hang in the air at the border, so remove it.
+                projectile.remove();
+                stopTracking(id, handle[0]);
+                return;
             }
             if (isPaper()) {
                 entity.teleportAsync(clamped);

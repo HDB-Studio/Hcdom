@@ -243,6 +243,34 @@ public final class BoundaryGeometry {
     }
 
     /**
+     * Pushes a position out of a horizontally padded cuboid through the nearest horizontal
+     * face. Used to keep a vehicle whose collision box already touches the border at a stable
+     * outside position instead of snapping back to a previous position every tick.
+     */
+    public static @NotNull Location pushOutsideHorizontally(@NotNull Location location,
+                                                            @NotNull CuboidDTO cuboid,
+                                                            double paddingX, double paddingZ,
+                                                            double margin) {
+        World world = location.getWorld();
+        double x1 = cuboid.x1() - paddingX;
+        double x2 = cuboid.x2() + paddingX;
+        double z1 = cuboid.z1() - paddingZ;
+        double z2 = cuboid.z2() + paddingZ;
+        double centerX = (x1 + x2) / 2.0;
+        double centerZ = (z1 + z2) / 2.0;
+        double dx = location.getX() - centerX;
+        double dz = location.getZ() - centerZ;
+        if (Math.abs(dx) >= Math.abs(dz)) {
+            double x = dx >= 0 ? x2 + margin : x1 - margin;
+            return new Location(world, x, location.getY(), location.getZ(),
+                    location.getYaw(), location.getPitch());
+        }
+        double z = dz >= 0 ? z2 + margin : z1 - margin;
+        return new Location(world, location.getX(), location.getY(), z,
+                location.getYaw(), location.getPitch());
+    }
+
+    /**
      * Returns the point on the nearest vertical face that is closest to the location.
      * Used by the crossing frame so the particles appear where the player crossed.
      */
