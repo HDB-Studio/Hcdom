@@ -33,25 +33,22 @@ import java.util.concurrent.ConcurrentHashMap;
  *   effect is cancelled.</li>
  *   <li>A splash potion landing outside still affects its surroundings, but entities inside a
  *   denying dominion receive no intensity.</li>
- *   <li>A lingering cloud whose landing point is on the border line or inside is deleted; a
- *   cloud landing outside never affects entities inside a protected claim.</li>
- *   <li>The cloud never applies to entities inside a denying dominion.</li>
+ *   <li>A lingering cloud whose landing point is on the border line or inside is deleted.</li>
+ *   <li>A lingering cloud landing outside only affects the area outside: entities inside a
+ *   protected claim are always removed from its affected list.</li>
  * </ul>
  * The upper border plane is treated as inside: the cache lookup is half-open, so boundary
  * landings are additionally probed with the inclusive {@link BoundaryGeometry} helpers.
  * <p>
- * This listener only protects the <b>boundary</b>. A potion thrown from inside the same claim
- * is "use inside" and is governed by the guest {@code potion} switch instead; the boundary
- * switch never deletes or strips such a potion.
+ * A splash potion thrown from inside the same claim is "use inside" and is governed by the
+ * guest {@code potion} switch instead. Lingering clouds always follow the boundary rule:
+ * with the switch enabled, inside a protected claim they never take effect.
  */
 public class PotionBoundaryProtectionListener implements Listener {
 
-    /** Launch position per thrown potion, used to tell "used inside" from "entered from outside". */
+    /** Launch position per thrown splash potion, used to tell "used inside" from "entered". */
     private static final Map<UUID, Location> LAUNCH_ORIGINS = new ConcurrentHashMap<>();
-    /** Clouds created by a potion that was used inside the claim; boundary never strips them. */
-    private static final Map<UUID, Long> INTERNAL_CLOUDS = new ConcurrentHashMap<>();
     private static final int MAX_ORIGINS = 2048;
-    private static final long INTERNAL_CLOUD_TTL_MILLIS = 300_000L;
 
     public PotionBoundaryProtectionListener(JavaPlugin plugin) {
         plugin.getServer().getPluginManager().registerEvents(this, plugin);
@@ -104,14 +101,7 @@ public class PotionBoundaryProtectionListener implements Listener {
         if (cloud == null) {
             return;
         }
-        Location origin = LAUNCH_ORIGINS.remove(event.getEntity().getUniqueId());
-        DominionDTO landing = deniedDominion(cloud.getLocation());
-        if (landing != null && origin != null
-                && BoundaryGeometry.containsInclusive(landing.getCuboid(), origin)) {
-            // Used inside the same claim: boundary does not delete or strip this cloud.
-            INTERNAL_CLOUDS.put(cloud.getUniqueId(), System.currentTimeMillis());
-            return;
-        }
+        LAUNCH_ORIGINS.remove(event.getEntity().getUniqueId());
         // The cloud is not fully registered while the event is being fired, so a teleport here
         // is silently ignored by the server. Relocate it on the cloud's own scheduler next
         // tick, when it is a normal entity.
@@ -139,12 +129,6 @@ public class PotionBoundaryProtectionListener implements Listener {
 
     @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
     public void onCloudApply(AreaEffectCloudApplyEvent event) {
-        pruneInternalClouds();
-        if (INTERNAL_CLOUDS.containsKey(event.getEntity().getUniqueId())) {
-            // The cloud was created by a potion used inside the claim; the guest potion switch
-            // already decided whether that was allowed.
-            return;
-        }
         List<LivingEntity> denied = new ArrayList<>();
         for (LivingEntity affected : event.getAffectedEntities()) {
             if (deniedDominion(affected.getLocation()) != null) {
@@ -154,11 +138,6 @@ public class PotionBoundaryProtectionListener implements Listener {
         if (!denied.isEmpty()) {
             event.getAffectedEntities().removeAll(denied);
         }
-    }
-
-    private static void pruneInternalClouds() {
-        long cutoff = System.currentTimeMillis() - INTERNAL_CLOUD_TTL_MILLIS;
-        INTERNAL_CLOUDS.entrySet().removeIf(entry -> entry.getValue() < cutoff);
     }
 
     /**
