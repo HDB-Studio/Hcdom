@@ -674,7 +674,7 @@ categories:
             description: When projectile (arrow/snowball) can trigger pressure plate.
             type: boolean
             default: true
-            enabled: false
+            enabled: true
             material: BIRCH_PRESSURE_PLATE
             icon: minecraft:blocks/block/birch_planks
           # 压力板（生物）：生物（不包括玩家）是否可以触发压力板。
@@ -683,7 +683,7 @@ categories:
             description: Whether mob (player not included) can trigger pressure plate.
             type: boolean
             default: true
-            enabled: false
+            enabled: true
             material: HEAVY_WEIGHTED_PRESSURE_PLATE
             icon: minecraft:blocks/block/iron_block
           # 压力板（掉落物）：掉落物是否可以触发压力板。
@@ -692,7 +692,7 @@ categories:
             description: Whether dropping items can trigger pressure plate.
             type: boolean
             default: true
-            enabled: false
+            enabled: true
             material: LIGHT_WEIGHTED_PRESSURE_PLATE
             icon: minecraft:blocks/block/gold_block
           # 按钮（投射物）：是否允许投射物按按钮；关闭后投射物无法触发按钮。

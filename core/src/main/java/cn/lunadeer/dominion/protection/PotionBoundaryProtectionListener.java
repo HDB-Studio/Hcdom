@@ -23,6 +23,7 @@ import org.jetbrains.annotations.Nullable;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 
@@ -40,15 +41,19 @@ import java.util.concurrent.ConcurrentHashMap;
  * The upper border plane is treated as inside: the cache lookup is half-open, so boundary
  * landings are additionally probed with the inclusive {@link BoundaryGeometry} helpers.
  * <p>
- * A splash potion thrown from inside the same claim is "use inside" and is governed by the
- * guest {@code potion} switch instead. Lingering clouds always follow the boundary rule:
- * with the switch enabled, inside a protected claim they never take effect.
+ * A potion thrown from inside the same claim is "use inside" and is governed by the guest
+ * {@code potion} switch instead. Splash potions are exempt immediately; a lingering potion
+ * is remembered as an internal cloud so it is neither deleted nor filtered. Lingering clouds
+ * that entered from outside follow the boundary rule and never take effect inside.
  */
 public class PotionBoundaryProtectionListener implements Listener {
 
     /** Launch position per thrown splash potion, used to tell "used inside" from "entered". */
     private static final Map<UUID, Location> LAUNCH_ORIGINS = new ConcurrentHashMap<>();
     private static final int MAX_ORIGINS = 2048;
+    /** Lingering clouds created by a potion used inside the same protecting claim. */
+    private static final Set<UUID> INTERNAL_CLOUDS = ConcurrentHashMap.newKeySet();
+    private static final int MAX_INTERNAL_CLOUDS = 2048;
 
     public PotionBoundaryProtectionListener(JavaPlugin plugin) {
         plugin.getServer().getPluginManager().registerEvents(this, plugin);
@@ -101,27 +106,57 @@ public class PotionBoundaryProtectionListener implements Listener {
         if (cloud == null) {
             return;
         }
-        LAUNCH_ORIGINS.remove(event.getEntity().getUniqueId());
+        Location origin = LAUNCH_ORIGINS.remove(event.getEntity().getUniqueId());
         // The cloud is not fully registered while the event is being fired, so a teleport here
         // is silently ignored by the server. Relocate it on the cloud's own scheduler next
         // tick, when it is a normal entity.
-        Scheduler.runEntityTask(() -> relocateCloud(cloud), cloud);
+        Scheduler.runEntityTask(() -> relocateCloud(cloud, origin), cloud);
     }
 
     /**
      * Deletes a lingering cloud only when its whole footprint is inside protected claims.
      * <p>
-     * A cloud that straddles the border is kept: the part outside keeps working, and
-     * {@link #onCloudApply} removes the entities inside. Deleting every cloud whose centre
-     * is inside used to wipe the outside effect as well.
+     * A potion thrown from inside the same claim is "use inside", like a splash potion; its
+     * cloud is remembered and both deletion and per-entity filtering are skipped. A cloud that
+     * straddles the border is kept: the part outside keeps working, and {@link #onCloudApply}
+     * removes the entities inside. Deleting every cloud whose centre is inside used to wipe
+     * the outside effect as well.
      */
-    private static void relocateCloud(AreaEffectCloud cloud) {
-        if (cloud == null || !cloud.isValid()) {
+    private static void relocateCloud(AreaEffectCloud cloud, @Nullable Location origin) {
+        if (cloud == null) {
+            return;
+        }
+        if (!cloud.isValid()) {
+            INTERNAL_CLOUDS.remove(cloud.getUniqueId());
+            return;
+        }
+        if (isInternalUse(origin, cloud.getLocation())) {
+            if (INTERNAL_CLOUDS.size() >= MAX_INTERNAL_CLOUDS) {
+                INTERNAL_CLOUDS.clear();
+            }
+            INTERNAL_CLOUDS.add(cloud.getUniqueId());
+            UUID id = cloud.getUniqueId();
+            Scheduler.runTaskLater(() -> INTERNAL_CLOUDS.remove(id),
+                    Math.max(20L, cloud.getDuration() + 20L));
             return;
         }
         if (fullyInsideDeniedClaims(cloud)) {
             cloud.remove();
         }
+    }
+
+    /**
+     * Returns whether the potion was thrown from inside the same claim it landed in. That is
+     * ordinary internal use, governed by the guest {@code potion} switch, so the boundary
+     * switch must not delete the cloud or filter its targets.
+     */
+    static boolean isInternalUse(@Nullable Location origin, @Nullable Location landing) {
+        if (origin == null || landing == null) {
+            return false;
+        }
+        DominionDTO landingDominion = deniedDominion(landing);
+        return landingDominion != null
+                && BoundaryGeometry.containsInclusive(landingDominion.getCuboid(), origin);
     }
 
     /** Returns whether the whole cloud radius stays inside protected claims. */
@@ -143,6 +178,16 @@ public class PotionBoundaryProtectionListener implements Listener {
 
     @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
     public void onCloudApply(AreaEffectCloudApplyEvent event) {
+        AreaEffectCloud cloud = event.getEntity();
+        if (!cloud.isValid()) {
+            INTERNAL_CLOUDS.remove(cloud.getUniqueId());
+            return;
+        }
+        // A cloud created by a potion used inside this claim must behave like a splash potion
+        // used inside: it is not removed and its targets are not filtered.
+        if (INTERNAL_CLOUDS.contains(cloud.getUniqueId())) {
+            return;
+        }
         List<LivingEntity> denied = new ArrayList<>();
         for (LivingEntity affected : event.getAffectedEntities()) {
             if (deniedDominion(affected.getLocation()) != null) {

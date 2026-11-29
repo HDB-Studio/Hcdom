@@ -10,6 +10,12 @@ LICENSE[SG4T]: F:MIT 许可证全文，声明版权归 ZhangYuheng 并规定复�
 README.md[SG5S]: F:英文项目主页，介绍 Hcdom 领地保护插件、支持版本、权限配置框架、Maven/Gradle 构建与 CI 产物说明 | R:code:README_zh.md,code:pom.xml | A:- | S:CI badge 指向被删除的 ci.yml；构建说明中的完整版产物依赖 JDK 25 与本地 NMS 包
 README_zh.md[SL4S]: F:简体中文项目主页，说明 Dominion 领地插件简介、支持版本、权限开关语义、贡献者与交流渠道 | R:code:README.md | A:- | S:与 README.md 成对维护；权限开关语义段落说明 disabled 代表隐藏与放行
 build.gradle.kts[OV6S]: F:根 Gradle 建置腳本：配置 Java 17、Shadow JAR、資料庫與 Adventure 依賴、語言資源處理、Hangar 發布及 Clean&Build 任務。 | R:- | A:allprojects 依賴與 libraries,processResources,shadowJar,reobfAllJars,Clean&Build,hangarPublish | S:BuildFull=true 才打包依賴，否則以 libraries 宣告；版本須與 pom 同步
+gradle.properties[FV3T]: F:Gradle 项目级设置占位文件，明确机器相关配置（本地 JDK 路径、Windows trust store 类型）应放 ~/.gradle，保证 Linux CI 也能构建。 | R:- | A:- | S:勿把本地 JDK 路径或 Windows trust store 类型写入此文件。
+gradlew[RV6M]: F:POSIX 平台 Gradle 启动脚本：定位 JAVA_HOME/java，组装 JVM 参数与 classpath，最终 exec 执行 Gradle Wrapper 主类。 | R:code:gradle/wrapper/gradle-wrapper.properties, code:gradlew.bat | A:JAVA_HOME/JAVA_OPTS/GRADLE_OPTS 环境变量 、exec "$JAVACMD" "$@" 启动 Wrapper | S:由 Gradle 生成，勿手改；需可执行位。
+gradlew.bat[RV6T]: F:Windows 平台 Gradle 启动脚本：查找 java.exe/JAVA_HOME、设置 CLASSPATH 与 JVM 选项，调用 Wrapper 主类并按退出码返回。 | R:code:gradle/wrapper/gradle-wrapper.properties, code:gradlew | A:JAVA_HOME/JAVA_OPTS/GRADLE_OPTS 环境变量 、exit /b %EXIT_CODE% 透传退出码 | S:由 Gradle 生成，勿手改。
+pom.xml[FV9S]: F:父 POM：声明 hcdom 父工程、统一版本与 Java 17 基线、五个模块、依赖仓库与插件版本管理，并提供 -Pwith-tests 测试 profile。 | R:code:api/pom.xml, code:core/pom.xml, code:stubs/pom.xml, code:versions/v26_2/pom.xml, code:plugin/pom.xml | A:modules: api/stubs/core/versions-v26_2/plugin 、maven.compiler.release=17 、mvn -Pwith-tests package 、仓库 papermc/enginehub/placeholderapi/codemc/jitpack | S:ByteBuddy 在较新 JDK 需 experimental 标志。
+settings.gradle.kts[FV6T]: F:Gradle 设置脚本：应用 foojay toolchain 解析插件，声明根项目名 hcdom 并 include api、core、versions:v26_2 三个模块。 | R:code:gradle.properties, code:versions/v26_2/build.gradle.kts | A:rootProject.name=hcdom 、include("api","core","versions:v26_2") 、foojay-resolver-convention 1.0.0 | S:Gradle 侧仅三模块；Maven 侧另含 stubs 与 plugin。
+version.txt[FV6T]: F:单一版本号真值文件，当前值 1.0.96，供 bump-version.ps1 读取并递增后写回，各构建文件版本号由脚本同步。 | R:code:scripts/bump-version.ps1, code:pom.xml | A:纯文本 x.y.z 版本号 、由 bump-version.ps1 读写 | S:必须严格 x.y.z 三段格式；脚本以它为权威来源。
 
 ===C:/Users/chcct/Documents/HOTCOCO/hcdom/.trae/documents/===
 1.0.60-代码审查修复计划.md[SW5L]: F:1.0.60 审查修复计划，记录 1 项 P0、5 项 P1、15 项 P2 的修复范围、预设冻结决策与验证步骤 | R:code:core/src/main/java/cn/lunadeer/dominion/managers/TeleportManager.java | A:- | S:决策为不改 permissions.yml 预设、只改代码语义；后续版本已部分覆盖这些安排
@@ -510,3 +516,79 @@ V8SchemaIntegrityTest.java[TP8S]: F:驗證 V8 唯一約束遷移：乾淨資料�
 DominionRepositoryCascadeTest.java[TP8T]: F:驗證刪除領地會連帶清除成員、群組與傳送請求，不影響其他領地；刪除不存在的領地不改變任何列。 | R:code:core/src/main/java/cn/lunadeer/dominion/storage/repository/DominionRepository.java | A:deleteById(int):int — 命中回傳 1，未命中回傳 0；級聯覆蓋 dominion_member/dominion_group/tp_cache。 | S:-
 PermissionFlagMaintenanceRepositoryTest.java[TP5T]: F:驗證 targetTables 依旗標類型決定維護範圍：環境旗標只動 dominion，權限旗標涵蓋 dominion/member/group/template 四表。 | R:code:core/src/main/java/cn/lunadeer/dominion/storage/repository/PermissionFlagMaintenanceRepository.java | A:targetTables(Flag):List<String> — 依 Flag 類別回傳對應表名清單。 | S:-
 RepositorySupportTest.java[TP5T]: F:驗證 toLocalDateTime 可處理 Timestamp、LocalDateTime、數值 epoch 毫秒與 null，統一轉換為 LocalDateTime。 | R:code:core/src/main/java/cn/lunadeer/dominion/storage/repository/RepositorySupport.java | A:toLocalDateTime(Object):LocalDateTime — 支援多種驅動回傳型別；null 回傳 null。 | S:不可假設驅動只回傳 Timestamp。
+
+===C:/Users/chcct/Documents/HOTCOCO/hcdom/core/src/test/java/cn/lunadeer/dominion/uis/chest/===
+DependencyBoundaryTest.java[TQ6T]: F:靜態掃描原始碼守護分層邊界：chest UI 不依賴 commands/doos/cache/managers，框架不依賴商業層，並確認語言資源位於 languages 目錄。 | R:code:core/src/main/java/cn/lunadeer/dominion/uis/chest/BuiltinMenuController.java, code:core/src/main/java/cn/lunadeer/dominion/utils/chestui/ChestUiManager.java | A:以原始碼字串檢查禁止的依賴包裹；驗證 languages/chest-ui/layout.yml 與 texts/zh_cn.yml 存在。 | S:舊 chest-ui 資源目錄若有檔案即失敗。
+FlagGroupActionsTest.java[TU6T]: F:驗證旗標群組批量操作：三態判定與 smart target，跳過未變更項，遇失敗後繼續執行後續項並回報 changed/failed 計數。 | R:code:core/src/main/java/cn/lunadeer/dominion/uis/chest/FlagGroupActions.java | A:state(List,T→Boolean):State, bulkTarget(List,T→Boolean):boolean, applySequentially(...):CompletableFuture<Result> | S:-
+
+===C:/Users/chcct/Documents/HOTCOCO/hcdom/core/src/test/java/cn/lunadeer/dominion/utils/===
+AtomicTextFileTest.java[TP6T]: F:驗證 AtomicTextFile 讀取快照保留混合換行與原始位元組，寫入後內容正確替換，避免改寫整份設定時破壞格式。 | R:code:core/src/main/java/cn/lunadeer/dominion/utils/AtomicTextFile.java | A:read(Path):Snapshot, write(Path,byte[]):void — 快照保留原換行與編碼，寫入為原子替換。 | S:-
+BoundaryEffectRendererTest.java[TU5T]: F:驗證 changedStrip 針對邊界擴張/收縮只回傳新增/失去的帶狀區域，未變更的 Cuboid 回傳 null。 | R:code:core/src/main/java/cn/lunadeer/dominion/utils/BoundaryEffectRenderer.java | A:changedStrip(CuboidDTO,CuboidDTO):CuboidDTO — 東擴回傳 x 增量帶，西縮回傳失去帶，相同則 null。 | S:-
+BoundaryGeometryTest.java[TG6T]: F:驗證邊界幾何：內含判定含邊界面且排除微小越界、垂直邊界精確判定，最近面點投影落在正確的面上。 | R:code:core/src/main/java/cn/lunadeer/dominion/utils/BoundaryGeometry.java | A:containsInclusive(CuboidDTO,Location):boolean, onVerticalBoundary(CuboidDTO,Location):boolean, nearestFacePoint(Location,CuboidDTO):Location | S:邊界視為內含（閉區間），浮點比較需容差。
+MiscFormatTest.java[TG5T]: F:驗證 Misc.formatString：參數中的佔位符不再二次展開、缺少參數保留原佔位符、null 參數使用明確標記。 | R:code:core/src/main/java/cn/lunadeer/dominion/utils/Misc.java | A:formatString(String,Object...):String — {n} 依序替換，參數值不遞迴展開；缺參保留，null 顯示標記。 | S:-
+PlayerSkinProfileFactoryTest.java[TI5T]: F:驗證 create 由快取的皮膚 URL 與最後已知名稱建立 PlayerProfile，不查詢離線玩家，並正確套用 textures。 | R:code:core/src/main/java/cn/lunadeer/dominion/utils/PlayerSkinProfileFactory.java, code:core/src/main/java/cn/lunadeer/dominion/cache/CacheManager.java | A:create(UUID):PlayerProfile — 取自 CacheManager.getPlayer 的資料，Bukkit.createPlayerProfile 後設定 skin。 | S:測試會還原 CacheManager.instance 靜態欄位。
+SafeLocationFinderTest.java[TB8S]: F:驗證安全傳送搜尋：拒絕危險/虛空/熔岩/岩漿及全封閉位置，能找到遠低於中點的地面，且嚴守世界高度與節點預算。 | R:code:core/src/main/java/cn/lunadeer/dominion/utils/SafeLocationFinder.java | A:findNearestSafeLocation(Location):Location — 無安全點或 null/無世界輸入回傳 null；結果站在地面上且位於世界高度內。 | S:讀取次數預算按每位置三次方塊讀取推算。
+XVersionManagerTest.java[TG6T]: F:驗證 GetVersion 將 26.3 各變體字串解析為 v26_3，並確認其排序與前一個版本鏈正確，舊版本對應不變。 | R:code:core/src/main/java/cn/lunadeer/dominion/utils/XVersionManager.java | A:GetVersion(JavaPlugin):ImplementationVersion, ImplementationVersion.getPrevious(), compareWith(ImplementationVersion):int | S:26.3 須排在 26.2 與 1.21.11 之前（比較值 > 0）。
+
+===C:/Users/chcct/Documents/HOTCOCO/hcdom/core/src/test/java/cn/lunadeer/dominion/utils/chestui/===
+ItemModelSupportTest.java[TG4T]: F:驗證核心於 1.20.1 API 下 item model 不可用時的相容行為：警告與 apply 不拋例外，並正規化合法鍵、拒絕非法鍵。 | R:code:core/src/main/java/cn/lunadeer/dominion/utils/chestui/ItemModelSupport.java | A:supportsItemModel():boolean, warnIfUnsupported():void, apply(ItemMeta,String):void, normalizeConfiguredModel(String):String | S:合法鍵去空白，非法/空白回傳 null。
+MenuSessionTest.java[TU7T]: F:驗證選單工作階段：導航保留參數、分頁與回退堆疊，套用篩選重置分頁，非同步完成需丟棄過期結果，分頁裁切範圍。 | R:code:core/src/main/java/cn/lunadeer/dominion/utils/chestui/MenuSession.java, code:core/src/main/java/cn/lunadeer/dominion/utils/chestui/Pagination.java, code:core/src/main/java/cn/lunadeer/dominion/utils/chestui/ChatInputService.java | A:push(MenuRoute), back():boolean, home(), current(), beginAsync():long, isCurrentAsync(long):boolean | S:聊天輸入逾時為 1200 tick（60 秒）。
+TextRendererTest.java[TU6T]: F:驗證 replaceNamed 替換具名佔位符並跳脫動態格式化標記，formatted 包裝的可信文本則保留原有顏色代碼不被跳脫。 | R:code:core/src/main/java/cn/lunadeer/dominion/utils/chestui/TextRenderer.java | A:replaceNamed(String,Map<String,Object>):String, formatted(String):String | S:動態值中的 < > & § 需跳脫，可信文本例外。
+
+===C:/Users/chcct/Documents/HOTCOCO/hcdom/core/src/test/java/cn/lunadeer/dominion/utils/chestui/config/===
+ChestUiConfigMergeTest.java[TC6T]: F:驗證 mergeMissing 補入預設鍵且保留使用者自訂與已棄用鍵；selectTextFile 在語文檔不存在時回退簡中，自訂檔名直接採用。 | R:code:core/src/main/java/cn/lunadeer/dominion/utils/chestui/config/ChestUiConfig.java | A:mergeMissing(YamlConfiguration,YamlConfiguration):void, selectTextFile(File,String):File | S:回退語文固定為 zh_cn.yml。
+MenuDefinitionTest.java[TC7T]: F:驗證選單定義解析：網格符號與重複欄位、外觀屬性、非法 item-model 忽略、寬度/未映射/缺元素拒絕，並校驗內建版面與頁尾欄位。 | R:code:core/src/main/java/cn/lunadeer/dominion/utils/chestui/config/MenuDefinition.java | A:read(ConfigurationSection):MenuDefinition, rows(), firstSlot(String):int, slots(String):List<Integer>, appearance(String):ItemAppearance, elements() | S:內建列表選單 previous=45、next=53。
+
+===C:/Users/chcct/Documents/HOTCOCO/hcdom/core/src/test/resources/compat/legacy-flags/===
+.gitignore[FV2T]: F:兼容测试资源目录的忽略规则，用 !legacy-flag-reader.jar 反向放行旧版读取器 jar，使其随源码入库供兼容测试使用。 | R:code:core/src/test/resources/compat/legacy-flags/legacy-flag-reader.jar | A:- | S:-
+
+===C:/Users/chcct/Documents/HOTCOCO/hcdom/docs/api/===
+player-dominions.md[SB5S]: F:文档描述 getPlayerJoinedDominions(UUID) 契约：一次返回玩家全部领地及角色 OWNER/ADMIN/MEMBER，含依赖、示例、边界与版本。 | R:code:api/src/main/java/cn/lunadeer/dominion/api/DominionAPI.java, code:api/src/main/java/cn/lunadeer/dominion/api/dtos/PlayerDominionDTO.java | A:getPlayerJoinedDominions(UUID):List<PlayerDominionDTO> | S:拥有者身份优先于成员；同领地只出现一次；ADMIN 取分组旗标优先。
+
+===C:/Users/chcct/Documents/HOTCOCO/hcdom/docs/===
+permissions-config.md[SC5S]: F:文档说明 permissions.yml 的结构与加载链路：分类/分组/选项/默认值、校验规则、扩展方式，以及 OP 悬停行号提示的来源。 | R:- | A:PermissionConfiguration.load() 加载链 Loader→Validator→Applier 、/hcdom reload config 重载 、schema-version: 1 | S:行号由 PermissionSourceIndex 读取真实文件实时计算，非硬编码。
+
+===C:/Users/chcct/Documents/HOTCOCO/hcdom/gradle/wrapper/===
+gradle-wrapper.properties[FV5T]: F:Gradle Wrapper 配置：固定 9.1.0-bin 发行版、下载地址与超时、校验 URL 及缓存目录，保证各环境使用同一 Gradle 版本构建。 | R:code:gradlew, code:gradlew.bat | A:distributionUrl=gradle-9.1.0-bin.zip 、networkTimeout=10000 、validateDistributionUrl=true | S:-
+
+===C:/Users/chcct/Documents/HOTCOCO/hcdom/languages/chest-ui/===
+icon-presets.yml[FU5T]: F:箱子 UI 领地图标预设列表配置：定义原版物品与 CraftEngine 自定义物品两种写法，含 material/数量/显示名/lore/模型/附魔等字段。 | R:code:core/src/main/java/cn/lunadeer/dominion/utils/chestui/config/IconPresets.java, code:core/src/main/java/cn/lunadeer/dominion/utils/chestui/config/ChestUiConfig.java | A:预设项 id/material/amount/display-name/lore 、craft-engine: 命名空间:物品名 、回退 material 、custom-model-data / model.path / glow / enchantments | S:两种写法二选一；只有自定义物品按钮才进入背包/世界取方块页。
+layout.yml[FU7L]: F:箱子 UI 布局主配置：用每格 9 字符的符号行定义各菜单槽位语义，并声明语义元素的物品外观（材质、头颅、模型、光泽、标志等）。 | R:code:core/src/main/java/cn/lunadeer/dominion/utils/chestui/config/ChestUiConfig.java, code:core/src/main/java/cn/lunadeer/dominion/uis/chest/DominionChestUi.java, code:core/src/test/java/cn/lunadeer/dominion/utils/chestui/config/MenuDefinitionTest.java | A:每行恰好 9 字符的符号行 、省略符号行即隐藏该动作 、元素字段 material/amount/head-source/item-model/custom-model-data/glow/item-flags | S:符号只选语义元素，绝不执行命令。
+
+===C:/Users/chcct/Documents/HOTCOCO/hcdom/languages/chest-ui/texts/===
+zh_cn.yml[FL7L]: F:箱子 UI 简体中文语言文件：定义按钮、输入提示、菜单标题及确认文本的 MiniMessage 文案，{dominion}/{player}/{page}/{total} 占位符在渲染时替换。 | R:code:core/src/main/java/cn/lunadeer/dominion/utils/chestui/config/ChestUiConfig.java, code:core/src/main/java/cn/lunadeer/dominion/uis/chest/DominionChestUi.java, code:core/src/test/java/cn/lunadeer/dominion/utils/chestui/config/MenuDefinitionTest.java | A:buttons.previous/next.name 、input.* 取消与超时提示 、confirm/cancel/info 显示文本 、命名占位符 {dominion}/{player}/{page}/{total} | S:使用 MiniMessage；占位符渲染期替换，勿写死具体值。
+
+===C:/Users/chcct/Documents/HOTCOCO/hcdom/languages/===
+zh_cn.yml[FL8L]: F:插件主简体中文语言文件：定义全部权限旗标显示名/描述、命令与异常提示、聊天输入提示等文案，供运行时按 key 查找。 | R:code:core/src/main/java/cn/lunadeer/dominion/configuration/Language.java | A:flags.<flag>.display-name/description 、command-exception-text.no-permission/invalid-arguments 、inputter-text.only-player/cancel/cancelled | S:自然生成不含繁殖与刷怪蛋；雷击不受 cushion 环境破坏权限覆盖。
+
+===C:/Users/chcct/Documents/HOTCOCO/hcdom/plugin/===
+pom.xml[FV8S]: F:可执行插件模块 POM：聚合 core 与 v26_2，加入数据库驱动、Adventure、HikariCP/MyBatis/Flyway 依赖，并把 languages 资源打进 shade fat jar。 | R:code:pom.xml, code:core/pom.xml, code:versions/v26_2/pom.xml | A:finalName=hcdom-${mc.server.v26_2}-${project.version} 、shade 于 package 阶段执行 、languages/ → jar 内 languages/ 、驱动 postgresql/mysql/mariadb/sqlite | S:勿 shade API；META-INF 签名与 module-info.class 须排除。
+
+===C:/Users/chcct/Documents/HOTCOCO/hcdom/scripts/===
+bump-version.ps1[XV6T]: F:PowerShell 版本递增脚本：读取 version.txt（缺失则从 pom.xml 解析），把补丁号 +1，并批量替换各 POM/Gradle/文档中的旧版本号。 | R:code:version.txt, code:pom.xml, code:scripts/bump-version.ps1 | A:参数 -Root（默认脚本父目录） 、输出更新文件清单与新版本号 、版本号格式 x.y.z 、缺失文件自动跳过 | S:仅接受 x.y.z 格式；写出使用无 BOM UTF-8。
+
+===C:/Users/chcct/Documents/HOTCOCO/hcdom/stubs/===
+pom.xml[FV4T]: F:worldedit-stub 模块 POM：提供 WorldEdit 两类型的 compile-only 存根供 WorldGuard hook 编译，仅依赖 provided 的 paper-api，明确 never shaded。 | R:- | A:artifactId=worldedit-stub 、paper-api provided 、不打包进插件 jar | S:存根不 shade；运行时由 WorldEdit 插件提供真实类。
+
+===C:/Users/chcct/Documents/HOTCOCO/hcdom/stubs/src/main/java/com/sk89q/worldedit/bukkit/===
+BukkitAdapter.java[LI3T]: F:WorldEdit BukkitAdapter 的仅编译存根，只声明 adapt(World) 返回 WorldEdit World，调用即抛 UnsupportedOperationException。 | R:code:stubs/src/main/java/com/sk89q/worldedit/world/World.java, code:stubs/pom.xml | A:static World adapt(org.bukkit.World) | S:仅编译期使用，永不打包；运行时用 WorldEdit 真类。
+
+===C:/Users/chcct/Documents/HOTCOCO/hcdom/stubs/src/main/java/com/sk89q/worldedit/math/===
+BlockVector3.java[LI3T]: F:WorldEdit BlockVector3 的仅编译存根，只声明 WorldGuard hook 使用的 at(x,y,z) 工厂，调用即抛 UnsupportedOperationException。 | R:code:stubs/pom.xml | A:static BlockVector3 at(int x, int y, int z) | S:仅编译期使用，永不打包。
+
+===C:/Users/chcct/Documents/HOTCOCO/hcdom/stubs/src/main/java/com/sk89q/worldedit/world/===
+World.java[LI2T]: F:WorldEdit World 接口的仅编译存根，空接口让 WorldGuard hook 代码通过编译，运行时由 WorldEdit 插件提供真实类型。 | R:code:stubs/src/main/java/com/sk89q/worldedit/bukkit/BukkitAdapter.java | A:interface World（无方法） | S:空接口，永不打包；运行时由真实类替换。
+
+===C:/Users/chcct/Documents/HOTCOCO/hcdom/versions/v26_2/===
+build.gradle.kts[FV6T]: F:v26_2 模块 Gradle 构建脚本：用 paperweight 引入 26.2 dev bundle，Java 25 工具链但输出 Java 21 字节码，禁用 Mojang 映射下的 reobf。 | R:code:settings.gradle.kts, code:versions/v26_2/pom.xml | A:java toolchain 25 、-source/-target 21 、paperDevBundle("26.2.build.+") 、reobfJar.enabled=false | S:勿重开 reobfJar：26.2 dev bundle 已是 Mojang 映射。
+pom.xml[FV7S]: F:v26_2 模块 POM：Java 25 编译基线，依赖 DominionAPI、paper-api 与 provided 的 jspecify，为 MC 26.2 专有 NMS/事件实现提供构建定义。 | R:code:pom.xml, code:versions/v26_2/build.gradle.kts, code:versions/v26_2/src/main/java/cn/lunadeer/dominion/v26_2/nms/FakeEntityImpl.java | A:maven.compiler.release=25 、cn.lunadeer:DominionAPI 、paper-api 、jspecify provided | S:Java 25 与父 POM 17 不同；Gradle 侧另输出 Java 21 字节码。
+
+===C:/Users/chcct/Documents/HOTCOCO/hcdom/versions/v26_2/src/main/java/cn/lunadeer/dominion/v26_2/events/player/Movement/===
+Move.java[EB7T]: F:MC 26.2 玩家移动监听器：HIGHEST 优先级检查移入方块的 MOVE 权限，被拒时按最近边界把玩家安全传送到领地外 2 格；全局拒绝仅取消事件。 | R:code:core/src/main/java/cn/lunadeer/dominion/cache/CacheManager.java, code:core/src/main/java/cn/lunadeer/dominion/managers/TeleportManager.java, code:core/src/main/java/cn/lunadeer/dominion/misc/Others.java | A:handler(PlayerMoveEvent):void 、@EventHandler(HIGHEST, ignoreCancelled=true) 、checkPrivilegeFlag(movedTo, Flags.MOVE, player, event) 、TeleportManager.doTeleportSafely(player, to) | S:检查移入方块而非离开方块；无领地时只取消不传送。
+
+===C:/Users/chcct/Documents/HOTCOCO/hcdom/versions/v26_2/src/main/java/cn/lunadeer/dominion/v26_2/events/player/===
+package-info.java[SG2T]: F:MC 26.2 玩家事件处理器包的包声明与说明文档，仅标注包归属，不含任何逻辑。 | R:code:versions/v26_2/src/main/java/cn/lunadeer/dominion/v26_2/events/player/Movement/Move.java | A:package cn.lunadeer.dominion.v26_2.events.player | S:-
+
+===C:/Users/chcct/Documents/HOTCOCO/hcdom/versions/v26_2/src/main/java/cn/lunadeer/dominion/v26_2/nms/===
+FakeEntityFactoryImpl.java[IE6T]: F:MC 26.2 假实体工厂实现：按 DisplayType 创建方块/物品 Display 假实体，实体 ID 经 EntityIdAllocator 基于 ServerLevel 分配。 | R:code:versions/v26_2/src/main/java/cn/lunadeer/dominion/v26_2/nms/FakeEntityImpl.java, code:core/src/main/java/cn/lunadeer/dominion/nms/FakeEntityFactory.java, code:core/src/main/java/cn/lunadeer/dominion/nms/EntityIdAllocator.java | A:createBlockDisplay(Location, BlockData):FakeEntity 、createItemDisplay(Location, ItemStack):FakeEntity 、nextEntityId():int | S:-
+FakeEntityImpl.java[IE8L]: F:MC 26.2 假实体实现：反射解析 Display 元数据访问器，构造生成/元数据/传送/销毁包并广播，支持方块与物品 Display 的变换、光照、阴影与发光属性。 | R:code:versions/v26_2/src/main/java/cn/lunadeer/dominion/v26_2/nms/FakeEntityFactoryImpl.java, code:core/src/main/java/cn/lunadeer/dominion/nms/FakeEntity.java, code:versions/v26_2/src/main/java/cn/lunadeer/dominion/v26_2/nms/NMSPacketSenderImpl.java | A:spawn/destroy/teleport/sendMetadata(Player|Collection) 、setTranslation/Scale/LeftRotation/RightRotation/Billboard/Brightness/ViewRange/Shadow/GlowColor 、setBlockData/setItemStack/setItemTransform 、getEntityId/getDisplayType/getLocation | S:26.2 用 EntityTypes 而非 EntityType；访问器按 id 反射解析。

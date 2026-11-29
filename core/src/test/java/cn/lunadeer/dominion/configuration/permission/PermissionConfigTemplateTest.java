@@ -150,6 +150,17 @@ class PermissionConfigTemplateTest {
     }
 
     @Test
+    void bundledPresetEnablesPressurePlateSwitches() throws Exception {
+        PermissionSchema schema = loadBundledTemplate();
+        for (String id : List.of("trig_pressure_proj", "trig_pressure_mob", "trig_pressure_drop")) {
+            PermissionOption option = schema.option(id);
+            assertNotNull(option, id);
+            assertTrue(option.enabled(), id + " must be enabled by the preset");
+            assertTrue(option.defaultValue(), id + " must default to allow");
+        }
+    }
+
+    @Test
     void bundledPresetHasNoIgnoredOptionFields() throws Exception {
         List<String> unknown = PermissionConfigValidator.collectUnknownOptionFields(loadBundledYaml());
 
