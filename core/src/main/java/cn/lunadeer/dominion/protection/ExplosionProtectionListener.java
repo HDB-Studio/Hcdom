@@ -30,7 +30,12 @@ public class ExplosionProtectionListener implements Listener {
     private static final long BLOCK_EXPLOSION_WINDOW_MILLIS = 500L;
     /** Folia region threads are long-lived, so the cache must be bounded. */
     private static final int MAX_BLOCK_EXPLOSION_SOURCES = 64;
-    private static final java.util.concurrent.ConcurrentHashMap<Thread, BlockExplosionSource>
+    /**
+     * Keyed by world, not by thread: Folia may fire the block explosion and the follow-up
+     * entity damage on different region threads, and the time/radius check already prevents
+     * an unrelated explosion from matching.
+     */
+    private static final java.util.concurrent.ConcurrentHashMap<java.util.UUID, BlockExplosionSource>
             LAST_BLOCK_EXPLOSIONS = new java.util.concurrent.ConcurrentHashMap<>();
 
     private record BlockExplosionSource(String kind, Location center, double radius, long timestamp) {
@@ -133,20 +138,22 @@ public class ExplosionProtectionListener implements Listener {
      * blast radius.
      */
     static @Nullable EnvFlag entityDamageFlag(Location location) {
-        Thread thread = Thread.currentThread();
-        BlockExplosionSource source = LAST_BLOCK_EXPLOSIONS.get(thread);
+        if (location.getWorld() == null) {
+            return null;
+        }
+        java.util.UUID worldId = location.getWorld().getUID();
+        BlockExplosionSource source = worldId == null ? null : LAST_BLOCK_EXPLOSIONS.get(worldId);
         if (source == null) {
             XLogger.debug("No recent block explosion recorded for entity damage at {0}", location);
             return null;
         }
         if (System.currentTimeMillis() - source.timestamp() > BLOCK_EXPLOSION_WINDOW_MILLIS) {
-            LAST_BLOCK_EXPLOSIONS.remove(thread, source);
+            LAST_BLOCK_EXPLOSIONS.remove(worldId, source);
             XLogger.debug("Block explosion {0} expired before entity damage at {1}", source.kind(), location);
             return null;
         }
         Location center = source.center();
-        if (location.getWorld() == null || center.getWorld() == null
-                || !location.getWorld().equals(center.getWorld())) {
+        if (center.getWorld() == null || !location.getWorld().equals(center.getWorld())) {
             XLogger.debug("Block explosion world mismatch for entity damage at {0}", location);
             return null;
         }
@@ -163,6 +170,10 @@ public class ExplosionProtectionListener implements Listener {
     }
 
     static void rememberBlockExplosion(String kind, Location center, List<Block> blocks, long timestamp) {
+        if (center.getWorld() == null || center.getWorld().getUID() == null) {
+            return;
+        }
+        java.util.UUID worldId = center.getWorld().getUID();
         double radiusSquared = 0;
         for (Block block : blocks) {
             radiusSquared = Math.max(radiusSquared, block.getLocation().distanceSquared(center));
@@ -171,22 +182,21 @@ public class ExplosionProtectionListener implements Listener {
         long now = System.currentTimeMillis();
         LAST_BLOCK_EXPLOSIONS.entrySet().removeIf(entry ->
                 now - entry.getValue().timestamp() > BLOCK_EXPLOSION_WINDOW_MILLIS);
-        Thread thread = Thread.currentThread();
         if (LAST_BLOCK_EXPLOSIONS.size() >= MAX_BLOCK_EXPLOSION_SOURCES
-                && !LAST_BLOCK_EXPLOSIONS.containsKey(thread)) {
-            Thread oldestThread = null;
+                && !LAST_BLOCK_EXPLOSIONS.containsKey(worldId)) {
+            java.util.UUID oldestWorld = null;
             long oldest = Long.MAX_VALUE;
             for (var entry : LAST_BLOCK_EXPLOSIONS.entrySet()) {
                 if (entry.getValue().timestamp() < oldest) {
                     oldest = entry.getValue().timestamp();
-                    oldestThread = entry.getKey();
+                    oldestWorld = entry.getKey();
                 }
             }
-            if (oldestThread != null) {
-                LAST_BLOCK_EXPLOSIONS.remove(oldestThread);
+            if (oldestWorld != null) {
+                LAST_BLOCK_EXPLOSIONS.remove(oldestWorld);
             }
         }
-        LAST_BLOCK_EXPLOSIONS.put(thread, new BlockExplosionSource(kind, center, radius, timestamp));
+        LAST_BLOCK_EXPLOSIONS.put(worldId, new BlockExplosionSource(kind, center, radius, timestamp));
     }
 
     /** Visible for tests: number of cached explosion sources. */
