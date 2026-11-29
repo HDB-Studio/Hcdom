@@ -33,9 +33,9 @@ import java.util.concurrent.ConcurrentHashMap;
  *   effect is cancelled.</li>
  *   <li>A splash potion landing outside still affects its surroundings, but entities inside a
  *   denying dominion receive no intensity.</li>
- *   <li>A lingering cloud whose landing point is on the border line or inside is deleted.</li>
- *   <li>A lingering cloud landing outside only affects the area outside: entities inside a
- *   protected claim are always removed from its affected list.</li>
+ *   <li>A lingering cloud whose whole footprint is inside protected claims is deleted.</li>
+ *   <li>A lingering cloud that straddles the border or lands outside only affects the area
+ *   outside: entities inside a protected claim are always removed from its affected list.</li>
  * </ul>
  * The upper border plane is treated as inside: the cache lookup is half-open, so boundary
  * landings are additionally probed with the inclusive {@link BoundaryGeometry} helpers.
@@ -109,22 +109,36 @@ public class PotionBoundaryProtectionListener implements Listener {
     }
 
     /**
-     * Handles a lingering cloud by where its landing point is:
-     * <ul>
-     *   <li>on the border line or inside a denying dominion: the cloud is deleted;</li>
-     *   <li>outside a denying dominion: the cloud stays where it is, but it never affects
-     *   entities inside a protected claim ({@link #onCloudApply}); an overlapping radius is
-     *   therefore harmless.</li>
-     * </ul>
+     * Deletes a lingering cloud only when its whole footprint is inside protected claims.
+     * <p>
+     * A cloud that straddles the border is kept: the part outside keeps working, and
+     * {@link #onCloudApply} removes the entities inside. Deleting every cloud whose centre
+     * is inside used to wipe the outside effect as well.
      */
     private static void relocateCloud(AreaEffectCloud cloud) {
         if (cloud == null || !cloud.isValid()) {
             return;
         }
-        // Landing point on the border or inside the claim: delete the cloud entirely.
-        if (deniedDominion(cloud.getLocation()) != null) {
+        if (fullyInsideDeniedClaims(cloud)) {
             cloud.remove();
         }
+    }
+
+    /** Returns whether the whole cloud radius stays inside protected claims. */
+    static boolean fullyInsideDeniedClaims(AreaEffectCloud cloud) {
+        Location center = cloud.getLocation();
+        if (deniedDominion(center) == null) {
+            return false;
+        }
+        double radius = Math.max(1.0, cloud.getRadius());
+        for (int index = 0; index < 8; index++) {
+            double angle = index * (Math.PI / 4.0);
+            Location edge = center.clone().add(Math.cos(angle) * radius, 0, Math.sin(angle) * radius);
+            if (deniedDominion(edge) == null) {
+                return false;
+            }
+        }
+        return true;
     }
 
     @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
