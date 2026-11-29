@@ -23,7 +23,7 @@ libraries += "net.kyori:adventure-text-minimessage:4.22.0"
 
 group = "cn.lunadeer"
 // Single source of truth: keep this in sync with the Maven parent <version>.
-version = "1.0.95"
+version = "1.0.96"
 
 java {
     toolchain.languageVersion.set(JavaLanguageVersion.of(17))

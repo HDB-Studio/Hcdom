@@ -15,7 +15,7 @@ java {
 }
 
 group = "cn.lunadeer"
-version = "1.0.95" // Keep in sync with the Maven parent version and the core module
+version = "1.0.96" // Keep in sync with the Maven parent version and the core module
 
 // utf-8
 tasks.withType<JavaCompile> {

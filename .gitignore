@@ -90,8 +90,6 @@ secrets/
 
 # Local tooling state
 .aoci/
-aoci.txt
-aoci.*.txt
 AGENTS.md.backup.*
 .trae-html-share-packages/
 .superpowers/
