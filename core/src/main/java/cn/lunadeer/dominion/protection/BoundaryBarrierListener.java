@@ -96,7 +96,10 @@ public class BoundaryBarrierListener implements Listener {
         if (!isBoundaryEntity(entity)) {
             return;
         }
-        if (!nearAnyDominion(event.getLocation())) {
+        // Primed TNT and falling blocks often spawn above a claim or far away and then fall
+        // into it, so the "near a claim" shortcut must not skip them.
+        boolean hazard = entity instanceof TNTPrimed || entity instanceof FallingBlock;
+        if (!hazard && !nearAnyDominion(event.getLocation())) {
             return;
         }
         track(entity, PROJECTILE_PERIOD_TICKS, ITEM_TRACK_TICKS);
@@ -194,11 +197,13 @@ public class BoundaryBarrierListener implements Listener {
             if (dominion.getEnvFlagValue(Flags.ITEM_BOUNDARY)) {
                 continue;
             }
-            // An entity that already started inside may move freely; only entry is blocked.
-            if (BoundaryGeometry.containsHorizontally(dominion.getCuboid(), from)) {
+            // An entity that already started inside (full 3D bounds) may move freely; only
+            // entry is blocked. Using 3D containment also catches entities falling in from
+            // above, whose x/z are already inside the claim before they enter it.
+            if (BoundaryGeometry.containsInclusive(dominion.getCuboid(), from)) {
                 continue;
             }
-            if (BoundaryGeometry.containsHorizontally(dominion.getCuboid(), sample)) {
+            if (BoundaryGeometry.containsInclusive(dominion.getCuboid(), sample)) {
                 return true;
             }
         }
