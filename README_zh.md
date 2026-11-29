@@ -33,6 +33,21 @@ Dominion 是一个完全开源、免费，专为高版本开发，面向未来�
 
 > 虽然本插件支持 Spigot，但是我们强烈建议您将您的核心升级到 Paper 或其分支核心（如 Purpur）以获得更好的性能体验。
 
+## 权限开关语义
+
+`permissions.yml` 中每个权限项都有 `default` 与 `enabled` 两个字段：
+
+- `default`：新建领地/成员时该开关的默认值。
+- `enabled: false`：该项从 Chest UI 中隐藏，并且运行时不参与拦截（视为放行或按 `default` 处理）。
+  它不是“强制关闭功能”。若要全局关闭某个功能（例如传送），请使用权限组的 `teleportation.enable`
+  等限制项，而不是把对应 flag 的 `enabled` 改成 `false`。
+
+当前内置模板（服务器预设）中默认隐藏的开关包括：`teleport`、`nether_portal_create`、
+`show_border`、`animal_move`、`monster_move`、`ender_man_teleport`、`monster_damage`、
+`mob_drop_item`、`allay_pickup_item`、`gravity_block`、`burn_entity_fire`、`burn_entity_lava`、
+`trig_pressure_proj`、`trig_pressure_mob`、`trig_pressure_drop` 等。需要时把它们改成
+`enabled: true` 并重载配置即可。
+
 ## 帮助我们不断改进
 
 如果您在使用过程中遇到任何问题，或者有任何建议，欢迎在 [GitHub ISSUE](https://github.com/LunaDeerMC/Dominion/issues)

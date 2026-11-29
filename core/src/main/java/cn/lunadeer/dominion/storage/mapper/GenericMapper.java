@@ -79,6 +79,23 @@ public interface GenericMapper {
                       @Param("id") Object id,
                       @Param("values") Map<String, Object> values);
 
+    @UpdateProvider(type = SqlProvider.class, method = "updateColumnsWhere")
+    int updateColumnsWhere(@Param("table") String table,
+                           @Param("idColumn") String idColumn,
+                           @Param("id") Object id,
+                           @Param("values") Map<String, Object> values,
+                           @Param("whereColumn") String whereColumn,
+                           @Param("whereValue") Object whereValue);
+
+    /**
+     * Sets one column to the same value on every row, but only touches rows whose current
+     * value differs. Used by the operator-wide flag override command.
+     */
+    @UpdateProvider(type = SqlProvider.class, method = "updateAllChanged")
+    int updateAllChanged(@Param("table") String table,
+                         @Param("column") String column,
+                         @Param("value") boolean value);
+
     @DeleteProvider(type = SqlProvider.class, method = "deleteWhere")
     int deleteWhere(@Param("table") String table,
                     @Param("column") String column,

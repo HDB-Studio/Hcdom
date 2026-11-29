@@ -194,9 +194,36 @@ public class Configuration extends ConfigurationFile {
         @Comments({
             "Number of particles per unit block of visible edge length for the crossing effect.",
             "Within the range above, each edge segment is rendered as one bulk spawnParticle call.",
-            "Default 4. Recommended range: 1 - 8."
+            "Default 8. Recommended range: 1 - 16."
         })
-        public double boundaryParticlesPerEdgeBlock = 4.0;
+        public double boundaryParticlesPerEdgeBlock = 8.0;
+
+        @Comments({
+                "Height (in blocks) of the personal frame shown when a player crosses a border.",
+                "Default 15. The frame is centred on the player's current height."
+        })
+        public double crossingFrameHeight = 15.0;
+
+        @Comments({
+                "Length (in blocks) of the personal frame drawn along the crossed border.",
+                "Default 15."
+        })
+        public double crossingFrameLength = 15.0;
+
+        @Comments("Dust size used when crossingParticleType is DUST or REDSTONE.")
+        public double crossingParticleDustSize = 1.0;
+
+        @Comments({
+                "How many times the creation / resize preview is drawn.",
+                "Default 13."
+        })
+        public int previewFrames = 13;
+
+        @Comments("Ticks between two preview frames. Default 10 (half a second).")
+        public long previewIntervalTicks = 10L;
+
+        @Comments("Dust size used for the creation (gold) and contraction (red) preview.")
+        public double previewParticleSize = 1.6;
     }
 
     @Comments("Weather the player can migrate residence data to dominion.")

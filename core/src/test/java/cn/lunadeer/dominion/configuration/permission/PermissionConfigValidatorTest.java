@@ -3,6 +3,8 @@ package cn.lunadeer.dominion.configuration.permission;
 import org.bukkit.configuration.file.YamlConfiguration;
 import org.junit.jupiter.api.Test;
 
+import java.util.List;
+
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -104,6 +106,20 @@ class PermissionConfigValidatorTest {
     }
 
     @Test
+    void reportsUnknownOptionFieldsWithoutFailingValidation() {
+        String yaml = VALID.replace("material: LEVER",
+                "material: LEVER\n"
+                + "            stray-block:\n"
+                + "              nested: true");
+        YamlConfiguration parsed = YamlConfiguration.loadConfiguration(new java.io.StringReader(yaml));
+
+        assertEquals(List.of("categories.environment.groups.test-group.options.test_flag.stray-block"),
+                PermissionConfigValidator.collectUnknownOptionFields(parsed));
+        // Unknown fields are warnings only; the document itself must still be accepted.
+        assertEquals(1, PermissionConfigLoader.parse(parsed).categories().size());
+    }
+
+    @Test
     void rejectsDuplicateOptionIdsAcrossGroups() {
         String yaml = """
                 schema-version: 1
@@ -162,6 +178,30 @@ class PermissionConfigValidatorTest {
     }
 
     @Test
+    void acceptsOptionalMessages() {
+        String yaml = VALID.replace("material: LEVER",
+                "material: LEVER\n" + " ".repeat(12) + "messages:\n"
+                        + " ".repeat(14) + "title: Blocked");
+
+        PermissionOption option = parse(yaml).option("test_flag");
+
+        assertEquals("Blocked", option.message("title"));
+        assertEquals(null, option.message("subtitle"));
+    }
+
+    @Test
+    void rejectsNonStringMessage() {
+        String yaml = VALID.replace("material: LEVER",
+                "material: LEVER\n" + " ".repeat(12) + "messages:\n"
+                        + " ".repeat(14) + "title: 1");
+
+        PermissionConfigException exception = assertThrows(PermissionConfigException.class,
+                () -> parse(yaml));
+
+        assertTrue(exception.getMessage().contains("messages.title must be a string"));
+    }
+
+    @Test
     void rejectsInvalidMaterial() {
         String yaml = VALID.replace("material: LEVER", "material: NOT_A_BLOCK");
 
@@ -169,6 +209,15 @@ class PermissionConfigValidatorTest {
                 () -> parse(yaml));
 
         assertTrue(exception.getMessage().contains("is not a valid Bukkit Material"));
+    }
+
+    @Test
+    void acceptsForwardCompatibleWindChargeMaterial() {
+        // paper-api 1.20.1 has no WIND_CHARGE material; the bundled preset still declares it so
+        // newer servers show the wind charge item while 1.20.1 falls back to the flag material.
+        String yaml = VALID.replace("material: LEVER", "material: WIND_CHARGE");
+
+        assertEquals("WIND_CHARGE", parse(yaml).option("test_flag").material());
     }
 
     private static PermissionSchema parse(String content) {

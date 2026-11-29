@@ -39,6 +39,7 @@ public final class EconomyLedger {
     public static final String STATUS_PENDING = "PENDING";
     public static final String STATUS_SETTLED = "SETTLED";
     public static final String STATUS_FAILED = "FAILED";
+    public static final String STATUS_REVERSING = "REVERSING";
     public static final String STATUS_REVERSED = "REVERSED";
     public static final String STATUS_MANUAL = "MANUAL";
 
@@ -62,10 +63,10 @@ public final class EconomyLedger {
         try {
             VaultConnect.instance.withdrawPlayer(player, amount);
         } catch (Exception e) {
-            mark(operationId, STATUS_FAILED, e.getMessage());
+            mark(operationId, STATUS_PENDING, STATUS_FAILED, e.getMessage());
             throw e;
         }
-        mark(operationId, STATUS_SETTLED, null);
+        mark(operationId, STATUS_PENDING, STATUS_SETTLED, null);
         return operationId;
     }
 
@@ -88,23 +89,25 @@ public final class EconomyLedger {
             VaultConnect.instance.depositPlayer(player, amount);
         } catch (Exception e) {
             if (!bestEffort) {
-                mark(operationId, STATUS_FAILED, e.getMessage());
+                mark(operationId, STATUS_PENDING, STATUS_FAILED, e.getMessage());
                 throw e;
             }
-            mark(operationId, STATUS_MANUAL, "refund rejected: " + e.getMessage());
+            mark(operationId, STATUS_PENDING, STATUS_MANUAL, "refund rejected: " + e.getMessage());
             XLogger.error("Refund of {0} for {1} failed and needs manual settlement: {2}",
                     amount, player.getName(), e.getMessage());
             return null;
         }
-        mark(operationId, STATUS_SETTLED, null);
+        mark(operationId, STATUS_PENDING, STATUS_SETTLED, null);
         return operationId;
     }
 
     /**
      * Pays back a settled charge because the business write did not happen.
      * <p>
-     * Never retries a charge and never refunds twice: only a {@code SETTLED} charge is eligible,
-     * and the row leaves that status as soon as the reversal is decided.
+     * Never retries a charge and never refunds twice: the row is claimed with an atomic
+     * {@code SETTLED -> REVERSING} transition first, so only one caller can ever reach the
+     * deposit. A claimed row that is not moved to {@code REVERSED} is reported at startup and
+     * needs manual review instead of an automatic retry.
      *
      * @param operationId the id returned by {@link #charge}; {@code null} is a no-op
      * @param reason      why the business write failed, stored in the ledger
@@ -124,15 +127,26 @@ public final class EconomyLedger {
         }
         Player player = Bukkit.getPlayer(row.playerUuid());
         if (player == null || !player.isOnline()) {
-            mark(operationId, STATUS_MANUAL, "player offline during reversal: " + reason);
+            mark(operationId, STATUS_SETTLED, STATUS_MANUAL, "player offline during reversal: " + reason);
             XLogger.warn("Cannot reverse economy operation {0}: player {1} is offline", operationId, row.playerUuid());
             return;
         }
         try {
-            VaultConnect.instance.depositPlayer(player, row.amount());
-            mark(operationId, STATUS_REVERSED, reason);
+            if (EconomyOperationRepository.transitionStatus(operationId, STATUS_SETTLED,
+                    STATUS_REVERSING, "reversal claimed: " + reason) == 0) {
+                // Another thread or process already claimed this refund.
+                return;
+            }
         } catch (Exception e) {
-            mark(operationId, STATUS_MANUAL, reason + " | reversal failed: " + e.getMessage());
+            XLogger.error("Failed to claim economy operation {0} for reversal", operationId);
+            XLogger.error(e);
+            return;
+        }
+        try {
+            VaultConnect.instance.depositPlayer(player, row.amount());
+            mark(operationId, STATUS_REVERSING, STATUS_REVERSED, reason);
+        } catch (Exception e) {
+            mark(operationId, STATUS_REVERSING, STATUS_MANUAL, reason + " | reversal failed: " + e.getMessage());
             XLogger.error("Reversal of economy operation {0} failed and needs manual settlement", operationId);
             XLogger.error(e);
         }
@@ -151,7 +165,7 @@ public final class EconomyLedger {
     /** Marks an operation as needing a human decision instead of an automatic retry. */
     public static void markManual(@Nullable String operationId, @NotNull String reason) {
         if (operationId == null) return;
-        mark(operationId, STATUS_MANUAL, reason);
+        mark(operationId, STATUS_SETTLED, STATUS_MANUAL, reason);
     }
 
     /**
@@ -162,6 +176,7 @@ public final class EconomyLedger {
         try {
             List<OperationRow> unsettled = new ArrayList<>();
             unsettled.addAll(EconomyOperationRepository.selectByStatus(STATUS_PENDING));
+            unsettled.addAll(EconomyOperationRepository.selectByStatus(STATUS_REVERSING));
             unsettled.addAll(EconomyOperationRepository.selectByStatus(STATUS_MANUAL));
             if (unsettled.isEmpty()) {
                 return;
@@ -178,11 +193,20 @@ public final class EconomyLedger {
         }
     }
 
-    private static void mark(String operationId, String status, String detail) {
+    /**
+     * Moves the ledger row with a compare-and-set, so a result written by one flow can never
+     * overwrite the state another flow already reached.
+     */
+    private static void mark(String operationId, String fromStatus, String toStatus, String detail) {
         try {
-            EconomyOperationRepository.updateStatus(operationId, status, detail);
+            int updated = EconomyOperationRepository.transitionStatus(
+                    operationId, fromStatus, toStatus, detail);
+            if (updated == 0) {
+                XLogger.warn("Economy operation {0} is no longer {1}; skipped transition to {2}",
+                        operationId, fromStatus, toStatus);
+            }
         } catch (Exception e) {
-            XLogger.error("Failed to set economy operation {0} to {1}", operationId, status);
+            XLogger.error("Failed to set economy operation {0} to {1}", operationId, toStatus);
             XLogger.error(e);
         }
     }

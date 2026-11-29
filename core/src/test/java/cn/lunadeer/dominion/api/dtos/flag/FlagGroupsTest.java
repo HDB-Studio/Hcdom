@@ -121,46 +121,58 @@ class FlagGroupsTest {
     void creatureGroupsExposeTheRequiredSwitchesWithoutOverlap() {
         // Creature damage holds one explosion switch per creature source.
         assertEquals(List.of(
+                Flags.MOB_TRAMPLE,
                 Flags.ENDER_MAN_PICKUP_BLOCK,
-                Flags.ENDER_MAN_PLACE_BLOCK,
+                Flags.GHAST_DAMAGE,
                 Flags.WITHER_BREAK_BLOCK,
                 Flags.DRAGON_BREAK_BLOCK,
                 Flags.SNOW_GOLEM_LEAVE_TRAIL,
                 Flags.CREEPER_EXPLODE,
-                Flags.WITHER_EXPLODE
+                Flags.ARMOR_STAND_MOB_DAMAGE,
+                Flags.MOB_BREAK_CROPS,
+                Flags.COPPER_GOLEM_CHEST,
+                Flags.ALLAY_PICKUP_ITEM,
+                Flags.BREEZE_SHOOT_WIND_CHARGE,
+                Flags.BREEZE_WIND_CHARGE_INTERACT,
+                Flags.SILVERFISH_INFEST_BLOCK,
+                Flags.RAVAGER_BREAK_BLOCK,
+                Flags.MOB_PROJECTILE
         ), environmentGroup("block-changes").getFlags());
 
         assertEquals(List.of(
                 Flags.MONSTER_DAMAGE,
-                Flags.MOB_DROP_ITEM,
-                Flags.ALLAY_PICKUP_ITEM
+                Flags.MOB_DROP_ITEM
         ), environmentGroup("creature-items").getFlags());
 
         assertEquals(List.of(
-                Flags.ARMOR_STAND_MOB_DAMAGE,
-                Flags.TNT_DAMAGE_ARMOR_STAND,
-                Flags.ENDER_CRYSTAL_DAMAGE_ARMOR_STAND,
-                Flags.FIREBALL_DAMAGE_ARMOR_STAND,
-                Flags.HANGING_ENTITY_MOB_DAMAGE,
-                Flags.TNT_DAMAGE_HANGING_ENTITY,
-                Flags.ENDER_CRYSTAL_DAMAGE_HANGING_ENTITY,
-                Flags.FIREBALL_DAMAGE_HANGING_ENTITY,
                 Flags.CUSHION_MOB_DAMAGE,
                 Flags.CUSHION_ENVIRONMENT_BREAK
         ), environmentGroup("decorations").getFlags());
 
         // Non-creature sources only; creature explosions live in the creature damage group.
+        // Entity, hanging entity and armor stand damage share one switch per source.
         assertEquals(List.of(
                 Flags.TNT_EXPLODE,
-                Flags.ENDER_CRYSTAL_EXPLODE,
-                Flags.FIREBALL_EXPLODE,
-                Flags.BED_EXPLODE,
-                Flags.ANCHOR_EXPLODE,
                 Flags.TNT_DAMAGE_ENTITY,
+                Flags.ENDER_CRYSTAL_EXPLODE,
                 Flags.ENDER_CRYSTAL_DAMAGE_ENTITY,
+                Flags.FIREBALL_EXPLODE,
                 Flags.FIREBALL_DAMAGE_ENTITY,
+                Flags.BED_EXPLODE,
+                Flags.BED_DAMAGE_ENTITY,
+                Flags.ANCHOR_EXPLODE,
+                Flags.ANCHOR_DAMAGE_ENTITY,
                 Flags.FIREWORK_DAMAGE_ENTITY
         ), environmentGroup("explosions").getFlags());
+
+        assertTrue(environmentGroup("visuals").containsFlag(Flags.PISTON_OUTSIDE));
+
+        assertTrue(environmentGroup("spawning").containsFlag(Flags.OMINOUS_SPAWN));
+        assertTrue(environmentGroup("mechanisms").containsFlag(Flags.BUTTON_PROJECTILE));
+        assertTrue(environmentGroup("mechanisms").containsFlag(Flags.TARGET_PROJECTILE));
+        assertFalse(environmentGroup("mechanisms").containsFlag(Flags.BREEZE_WIND_CHARGE_INTERACT),
+                "the breeze interaction switch now lives with the breeze wind charge switch");
+        assertTrue(environmentGroup("mechanisms").containsFlag(Flags.WIND_CHARGE_INTERACT));
 
         assertTrue(environmentGroup("spawning").containsFlag(Flags.MONSTER_SPAWN_EGG));
         assertTrue(environmentGroup("spawning").containsFlag(Flags.ENDER_MAN_SPAWN));

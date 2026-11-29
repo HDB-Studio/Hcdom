@@ -45,14 +45,43 @@ public class Misc {
      * @return the formatted string
      */
     public static String formatString(String str, Object... args) {
-        String formatStr = str;
-        for (int i = 0; i < args.length; i++) {
-            if (args[i] == null) {
-                args[i] = "[null for formatString (args[" + i + "])]";
+        if (str == null || args == null || args.length == 0) return str;
+        // Replace in a single pass: substituting one argument at a time would re-scan the
+        // inserted text, so a player-controlled value containing "{1}" could pull in a
+        // different argument.
+        StringBuilder result = new StringBuilder(str.length());
+        for (int i = 0; i < str.length(); i++) {
+            char c = str.charAt(i);
+            if (c == '{') {
+                int close = str.indexOf('}', i + 1);
+                if (close > i) {
+                    String token = str.substring(i + 1, close);
+                    int index = parsePlaceholderIndex(token);
+                    if (index >= 0 && index < args.length) {
+                        Object arg = args[index];
+                        result.append(arg == null
+                                ? "[null for formatString (args[" + index + "])]"
+                                : arg);
+                        i = close;
+                        continue;
+                    }
+                }
             }
-            formatStr = formatStr.replace("{" + i + "}", args[i].toString());
+            result.append(c);
         }
-        return formatStr;
+        return result.toString();
+    }
+
+    private static int parsePlaceholderIndex(String token) {
+        if (token.isEmpty()) return -1;
+        int value = 0;
+        for (int i = 0; i < token.length(); i++) {
+            char c = token.charAt(i);
+            if (c < '0' || c > '9') return -1;
+            value = value * 10 + (c - '0');
+            if (value > 1000) return -1;
+        }
+        return value;
     }
 
     /**

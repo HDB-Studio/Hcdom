@@ -12,7 +12,9 @@ import org.bukkit.entity.Wither;
 import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.Mockito.mock;
 
 /**
@@ -36,11 +38,19 @@ class CreatureProtectionListenerTest {
     }
 
     @Test
-    void spawnerSpawningIsUnrestricted() {
-        assertNull(CreatureProtectionListener.spawnFlag(animal, "SPAWNER"));
-        assertNull(CreatureProtectionListener.spawnFlag(villager, "SPAWNER"));
-        assertNull(CreatureProtectionListener.spawnFlag(monster, "SPAWNER"));
-        assertNull(CreatureProtectionListener.spawnFlag(monster, "TRIAL_SPAWNER"));
+    void spawnerSpawningFollowsThePerCreatureSwitch() {
+        assertEquals(Flags.ANIMAL_SPAWN, CreatureProtectionListener.spawnFlag(animal, "SPAWNER"));
+        assertEquals(Flags.VILLAGER_SPAWN, CreatureProtectionListener.spawnFlag(villager, "SPAWNER"));
+        assertEquals(Flags.MONSTER_SPAWN, CreatureProtectionListener.spawnFlag(monster, "SPAWNER"));
+        assertEquals(Flags.MONSTER_SPAWN, CreatureProtectionListener.spawnFlag(monster, "TRIAL_SPAWNER"));
+    }
+
+    @Test
+    void onlySpawnerReasonsUseTheSpawnerMasterSwitch() {
+        assertTrue(CreatureProtectionListener.isSpawnerReason("SPAWNER"));
+        assertTrue(CreatureProtectionListener.isSpawnerReason("TRIAL_SPAWNER"));
+        assertFalse(CreatureProtectionListener.isSpawnerReason("NATURAL"));
+        assertFalse(CreatureProtectionListener.isSpawnerReason("SPAWNER_EGG"));
     }
 
     @Test
@@ -63,7 +73,7 @@ class CreatureProtectionListenerTest {
         assertEquals(Flags.ENDER_MAN_SPAWN, CreatureProtectionListener.spawnFlag(enderman, "NATURAL"));
         assertEquals(Flags.ENDER_MAN_SPAWN, CreatureProtectionListener.spawnFlag(enderman, "CHUNK_GEN"));
         assertEquals(Flags.ENDER_MAN_SPAWN, CreatureProtectionListener.spawnFlag(enderman, "SPAWNER_EGG"));
-        assertNull(CreatureProtectionListener.spawnFlag(enderman, "SPAWNER"));
+        assertEquals(Flags.ENDER_MAN_SPAWN, CreatureProtectionListener.spawnFlag(enderman, "SPAWNER"));
     }
 
     @Test

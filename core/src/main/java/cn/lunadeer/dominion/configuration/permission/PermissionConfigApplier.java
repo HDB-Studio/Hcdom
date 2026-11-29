@@ -7,6 +7,7 @@ import cn.lunadeer.dominion.api.dtos.flag.FlagGroups;
 import cn.lunadeer.dominion.api.dtos.flag.Flags;
 import cn.lunadeer.dominion.api.dtos.flag.PriFlag;
 import cn.lunadeer.dominion.api.dtos.flag.PriFlagGroup;
+import cn.lunadeer.dominion.utils.XLogger;
 import org.bukkit.Material;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
@@ -33,7 +34,15 @@ public final class PermissionConfigApplier {
 
     private static final Map<String, List<PermissionOption>> pendingEnvironment = new LinkedHashMap<>();
     private static final Map<String, List<PermissionOption>> pendingPrivilege = new LinkedHashMap<>();
+    private static final Map<String, DeclaredFlag> declaredFlags = new LinkedHashMap<>();
+    private static final java.util.Set<String> warnedPendingIds = new java.util.HashSet<>();
+    private static volatile Map<String, Map<String, String>> optionMessages = Map.of();
     private static PermissionSchema schema;
+
+    /** Values a flag was constructed with, captured before the first configuration apply. */
+    private record DeclaredFlag(String displayName, String description, boolean defaultValue,
+                                boolean enabled, Material material, String icon) {
+    }
 
     private PermissionConfigApplier() {
     }
@@ -50,6 +59,12 @@ public final class PermissionConfigApplier {
         schema = newSchema;
         pendingEnvironment.clear();
         pendingPrivilege.clear();
+        warnedPendingIds.clear();
+        // Options removed from the file would otherwise keep the values applied by the
+        // previous reload, so reset every flag to what it declared before re-applying.
+        captureDeclaredFlags();
+        restoreDeclaredFlags();
+        optionMessages = collectMessages(newSchema);
 
         List<EnvFlagGroup> environment = new ArrayList<>();
         List<PriFlagGroup> privilege = new ArrayList<>();
@@ -77,6 +92,53 @@ public final class PermissionConfigApplier {
         }
         resolveEnvironment();
         resolvePrivilege();
+        warnUnknownOptions();
+    }
+
+    /**
+     * Warns once about option ids that stayed pending because no flag with that id exists.
+     * Without this, a typo in {@code permissions.yml} silently hides the option from the UI.
+     */
+    private static void warnUnknownOptions() {
+        warnPending(pendingEnvironment, "environment");
+        warnPending(pendingPrivilege, "privilege");
+    }
+
+    private static void warnPending(Map<String, List<PermissionOption>> pending, String kind) {
+        for (Map.Entry<String, List<PermissionOption>> entry : pending.entrySet()) {
+            for (PermissionOption option : entry.getValue()) {
+                if (warnedPendingIds.add(option.id())) {
+                    XLogger.warn("Unknown {0} option id ''{1}'' in group ''{2}'': no matching flag is registered; the option is ignored.",
+                            kind, option.id(), entry.getKey());
+                }
+            }
+        }
+    }
+
+    private static void captureDeclaredFlags() {
+        if (!declaredFlags.isEmpty()) {
+            return;
+        }
+        for (Flag flag : Flags.getActiveFlags()) {
+            declaredFlags.put(flag.getFlagName(), new DeclaredFlag(flag.getDisplayName(),
+                    flag.getDescription(), flag.getDefaultValue(), flag.getEnable(),
+                    flag.getMaterial(), flag.getIcon()));
+        }
+    }
+
+    private static void restoreDeclaredFlags() {
+        for (Flag flag : Flags.getActiveFlags()) {
+            DeclaredFlag state = declaredFlags.get(flag.getFlagName());
+            if (state == null) {
+                continue;
+            }
+            flag.setDisplayName(state.displayName());
+            flag.setDescription(state.description());
+            flag.setDefaultValue(state.defaultValue());
+            flag.setEnable(state.enabled());
+            flag.setMaterial(state.material().name());
+            flag.setIcon(state.icon());
+        }
     }
 
     private static EnvFlagGroup buildEnvironmentGroup(PermissionGroup group) {
@@ -176,8 +238,57 @@ public final class PermissionConfigApplier {
         flag.setDescription(option.description());
         flag.setDefaultValue(option.defaultValue());
         flag.setEnable(option.enabled());
-        flag.setMaterial(option.material());
+        applyMaterial(flag, option);
         flag.setIcon(option.icon());
+    }
+
+    /**
+     * Applies the configured material while keeping the flag's real item on modern servers.
+     * <p>
+     * Older templates used {@code FIRE_CHARGE} as a 1.20.1-safe placeholder for wind-charge
+     * options. On a server that actually provides {@code WIND_CHARGE} that stale placeholder
+     * must not override the declared material, otherwise the permission menu shows a fire
+     * charge instead of a wind charge.
+     */
+    private static void applyMaterial(Flag flag, PermissionOption option) {
+        Material configured = option.material() == null
+                ? null : Material.matchMaterial(option.material());
+        if (configured == Material.FIRE_CHARGE) {
+            DeclaredFlag declared = declaredFlags.get(flag.getFlagName());
+            if (declared != null && declared.material() != Material.FIRE_CHARGE) {
+                flag.setMaterial(declared.material().name());
+                return;
+            }
+        }
+        if (configured != null) {
+            flag.setMaterial(configured.name());
+        }
+    }
+
+    private static Map<String, Map<String, String>> collectMessages(PermissionSchema schema) {
+        Map<String, Map<String, String>> messages = new LinkedHashMap<>();
+        for (PermissionCategory category : schema.categories()) {
+            for (PermissionGroup group : category.groups()) {
+                for (PermissionOption option : group.options()) {
+                    if (!option.messages().isEmpty()) {
+                        messages.put(option.id(), option.messages());
+                    }
+                }
+            }
+        }
+        return Map.copyOf(messages);
+    }
+
+    /**
+     * Looks up an operator-configured text such as a portal block title.
+     *
+     * @param optionId the stable option/flag id
+     * @param key      message key such as {@code title} or {@code subtitle}
+     * @return the configured text, or {@code null} when it is not declared
+     */
+    public static @Nullable String optionMessage(@NotNull String optionId, @NotNull String key) {
+        Map<String, String> messages = optionMessages.get(optionId);
+        return messages == null ? null : messages.get(key);
     }
 
     private static Material material(String name, Material fallback) {

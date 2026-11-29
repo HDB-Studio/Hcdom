@@ -19,6 +19,7 @@
 #   enabled         是否在界面中提供该开关，默认 true
 #   material        菜单物品材质，必须是有效的 Bukkit Material
 #   icon            可选原生图标，格式 namespace:path
+#   messages        可选文本映射，供插件在该开关阻止行为时读取；值支持 & 颜色代码
 #
 # 语言优先级：
 #   界面文本以 languages/<语言代码>.yml 为唯一运行时来源：
@@ -57,18 +58,18 @@ categories:
     description: World and creature behaviour rules applied to a dominion.
     # 分组声明顺序即界面显示顺序
     groups:
-      # 分组：生物生成与繁殖 — 自然生成、刷怪蛋与繁殖；刷怪笼生成不受限制。
+      # 分组：生物生成与繁殖 — 自然生成、刷怪笼生成、刷怪蛋与繁殖。
       spawning:
         display-name: Creature Spawning and Breeding
-        description: Natural spawning, spawn eggs, breeding and boss spawning.
+        description: Natural spawning, spawner spawning, spawn eggs, breeding and boss spawning.
         material: SPAWNER
         icon: minecraft:blocks/block/spawner
         # 权限项 key 为稳定 Flag id，声明顺序即界面显示顺序
         options:
-          # 动物生成：是否允许通过自然或世界机制生成动物（不包括繁殖和刷怪蛋）。
+          # 动物生成：是否允许动物自然生成或由刷怪笼生成（不包括繁殖和刷怪蛋）。
           animal_spawn:
             display-name: Animal Spawn
-            description: Whether animals can spawn through natural or world-generated spawning (not breeding, spawners or spawn eggs).
+            description: Whether animals can spawn naturally or from spawners (not breeding or spawn eggs).
             type: boolean
             default: true
             enabled: true
@@ -83,13 +84,13 @@ categories:
             enabled: true
             material: WHEAT
             icon: minecraft:items/item/wheat
-          # 村民生成：是否允许通过自然或世界机制生成村民（不包括繁殖和刷怪蛋）。
+          # 村民生成：是否允许村民自然生成或由刷怪笼生成（不包括繁殖和刷怪蛋）。
           villager_spawn:
             display-name: Villager Spawn
-            description: Whether villagers can spawn through natural or world-generated spawning (not breeding, spawners or spawn eggs).
+            description: Whether villagers can spawn naturally or from spawners (not breeding or spawn eggs).
             type: boolean
             default: true
-            enabled: true
+            enabled: false
             material: VILLAGER_SPAWN_EGG
             icon: minecraft:items/item/villager_spawn_egg
           # 村民刷怪蛋生成：是否允许使用刷怪蛋生成村民。
@@ -110,10 +111,10 @@ categories:
             enabled: true
             material: BREAD
             icon: minecraft:items/item/bread
-          # 怪物生成：是否允许通过自然或世界机制生成怪物（不包括末影人、凋灵与末影龙）。
+          # 怪物生成：是否允许怪物自然生成或由刷怪笼生成。
           monster_spawn:
             display-name: Monster Spawn
-            description: Whether monsters can spawn through natural or world-generated spawning. Endermen, withers and the ender dragon use their own switches.
+            description: Whether monsters can spawn naturally or from spawners. Endermen, withers and the ender dragon use their own switches.
             type: boolean
             default: true
             enabled: true
@@ -134,7 +135,7 @@ categories:
             description: Whether endermen can spawn. This switch is independent of monster spawning.
             type: boolean
             default: true
-            enabled: true
+            enabled: false
             material: ENDERMAN_SPAWN_EGG
             icon: minecraft:items/item/enderman_spawn_egg
           # 凋灵生成：是否允许凋灵生成（独立于怪物生成开关）。
@@ -155,6 +156,24 @@ categories:
             enabled: false
             material: ENDER_DRAGON_SPAWN_EGG
             icon: minecraft:items/item/ender_dragon_spawn_egg
+          # 刷怪笼生成：关闭后完全停止领地内所有刷怪笼（含试炼刷怪笼）的生成。
+          spawner_spawn:
+            display-name: Spawner Spawning
+            description: Whether spawners can spawn creatures. When disabled, all spawner spawning stops; when enabled, the matching creature spawn switch still applies.
+            type: boolean
+            default: true
+            enabled: true
+            material: SPAWNER
+            icon: minecraft:blocks/block/spawner
+          # 不祥之物生成：是否允许不祥物品生成器在领地内生成不祥物品。
+          ominous_spawn:
+            display-name: Ominous Item Spawn
+            description: Whether ominous item spawners can spawn ominous items in this dominion.
+            type: boolean
+            default: true
+            enabled: true
+            material: SCULK_SHRIEKER
+            icon: minecraft:blocks/block/sculk_shrieker
       # 分组：生物移动与踩踏 — 生物移动、末影人传送与踩踏农田。
       movement:
         display-name: Creature Movement and Trampling
@@ -186,49 +205,49 @@ categories:
             display-name: Enderman Teleport
             description: Whether endermen can teleport.
             type: boolean
-            default: false
-            enabled: true
+            default: true
+            enabled: false
             material: ENDER_PEARL
             icon: minecraft:items/item/ender_pearl
-          # 生物踩踏耕地：是否允许非玩家实体踩踏耕地。
+      # 分组：生物破坏 — 生物改变方块，以及恶魂、苦力怕与凋灵造成的爆炸破坏。
+      block-changes:
+        display-name: Creature Damage
+        description: Blocks changed by creatures and explosions caused by ghasts, creepers or withers.
+        material: ENDERMAN_SPAWN_EGG
+        icon: minecraft:items/item/enderman_spawn_egg
+        # 权限项 key 为稳定 Flag id，声明顺序即界面显示顺序
+        options:
+          # 踩踏耕地：是否允许玩家或非玩家实体踩踏耕地。
           mob_trample:
-            display-name: Mob Trample Farmland
-            description: Whether non-player entities can trample farmland.
+            display-name: Trample Farmland
+            description: Whether players or other entities can trample farmland.
             type: boolean
             default: true
             enabled: true
             material: FARMLAND
             icon: minecraft:blocks/block/farmland
-      # 分组：生物破坏 — 生物改变方块，以及苦力怕与凋灵造成的爆炸破坏。
-      block-changes:
-        display-name: Creature Damage
-        description: Blocks changed by creatures and explosions caused by creepers or withers.
-        material: ENDERMAN_SPAWN_EGG
-        icon: minecraft:items/item/enderman_spawn_egg
-        # 权限项 key 为稳定 Flag id，声明顺序即界面显示顺序
-        options:
-          # 末影人拾取方块：是否允许末影人拾取方块。
+          # 末影人方块移动：是否允许末影人拾取或放置方块。
           ender_man_pickup_block:
-            display-name: Enderman Pick Up Block
-            description: Whether Endermen can pick up blocks.
+            display-name: Enderman Block Movement
+            description: Whether Endermen can pick up or place blocks.
             type: boolean
             default: false
             enabled: true
             material: ENDERMAN_SPAWN_EGG
             icon: minecraft:items/item/enderman_spawn_egg
-          # 末影人放置方块：是否允许末影人放置方块。
-          ender_man_place_block:
-            display-name: Enderman Place Block
-            description: Whether Endermen can place blocks.
+          # 恶魂破坏：是否允许恶魂火球破坏方块、伤害实体与装饰实体。
+          ghast_damage:
+            display-name: Ghast Damage
+            description: Whether ghast fireballs can destroy blocks or damage entities and decorative entities.
             type: boolean
             default: false
             enabled: true
-            material: ENDERMAN_SPAWN_EGG
-            icon: minecraft:items/item/enderman_spawn_egg
-          # 凋灵破坏方块：是否允许受伤的凋灵破坏方块。
+            material: GHAST_TEAR
+            icon: minecraft:items/item/ghast_tear
+          # 凋灵破坏方块：是否允许凋灵破坏方块、爆炸伤害实体与装饰实体。
           wither_break_block:
             display-name: Wither Block Breaking
-            description: Whether a harmed wither can break blocks.
+            description: Whether withers can break blocks and their explosions can damage entities and decorative entities.
             type: boolean
             default: false
             enabled: true
@@ -261,19 +280,91 @@ categories:
             enabled: true
             material: CREEPER_HEAD
             icon: minecraft:blocks/block/stone
-          # 凋灵爆炸：是否允许凋灵爆炸（生成爆炸与凋灵之首）破坏方块、伤害实体与装饰实体。
-          wither_explode:
-            display-name: Wither Explosion
-            description: Whether wither explosions can destroy blocks or damage entities and decorative entities.
+          # 生物破坏实体：非玩家生物及其投射物是否可以伤害盔甲架、悬挂实体、展示实体与载具。
+          armor_stand_mob_damage:
+            display-name: Mob Entity Damage
+            description: Whether non-player creatures and their projectiles can damage armor stands, hanging entities, displays and vehicles.
             type: boolean
             default: false
             enabled: true
-            material: NETHER_STAR
-            icon: minecraft:items/item/nether_star
-      # 分组：生物伤害与物品 — 怪物伤害玩家、生物掉落物品与悦灵拾取物品。
+            material: ARMOR_STAND
+            icon: minecraft:items/item/armor_stand
+          # 生物破坏农作物：是否允许兔子、劫掠兽等非玩家生物破坏农作物。
+          mob_break_crops:
+            display-name: Mob Break Crops
+            description: Whether non-player creatures can break crops in this dominion.
+            type: boolean
+            default: false
+            enabled: true
+            material: WHEAT
+            icon: minecraft:items/item/wheat
+          # 铜傀儡翻箱子：是否允许铜傀儡与领地内的容器互动。
+          copper_golem_chest:
+            display-name: Copper Golem Open Chest
+            description: Whether copper golems can interact with containers in this dominion.
+            type: boolean
+            default: false
+            enabled: true
+            material: CHEST
+            icon: minecraft:blocks/entity/chest/normal
+          # 悦灵拾取物品：是否允许悦灵拾取掉落的物品。
+          allay_pickup_item:
+            display-name: Allay Pick Up Item
+            description: Whether allays can pick up dropped items.
+            type: boolean
+            default: false
+            enabled: true
+            material: ALLAY_SPAWN_EGG
+            icon: minecraft:items/item/allay_spawn_egg
+          # 旋风人投掷风弹：是否允许旋风人发射风弹。
+          breeze_shoot_wind_charge:
+            display-name: Breeze Shoot Wind Charge
+            description: Whether breezes can launch wind charges in this dominion.
+            type: boolean
+            default: false
+            enabled: true
+            material: WIND_CHARGE
+            icon: minecraft:items/item/wind_charge
+          # 旋风人风弹互动：是否允许旋风人发射的风弹触发按钮、门、拉杆与压力板。
+          breeze_wind_charge_interact:
+            display-name: Breeze Wind Charge Interaction
+            description: Whether breeze wind charges can trigger buttons, doors, levers and pressure plates.
+            type: boolean
+            default: true
+            enabled: true
+            material: WIND_CHARGE
+            icon: minecraft:items/item/wind_charge
+          # 蠹虫转化方块：是否允许蠹虫进入并转化方块。
+          silverfish_infest_block:
+            display-name: Silverfish Infest Block
+            description: Whether silverfish can infest or transform blocks in this dominion.
+            type: boolean
+            default: false
+            enabled: true
+            material: INFESTED_STONE
+            icon: minecraft:blocks/block/stone
+          # 劫掠兽破坏：是否允许劫掠兽破坏方块与农作物。
+          ravager_break_block:
+            display-name: Ravager Break Block
+            description: Whether ravagers can destroy blocks and crops in this dominion.
+            type: boolean
+            default: false
+            enabled: true
+            material: RAVAGER_SPAWN_EGG
+            icon: minecraft:items/item/ravager_spawn_egg
+          # 生物弹射物：是否允许非玩家生物发射弹射物。
+          mob_projectile:
+            display-name: Mob Projectile
+            description: Whether non-player creatures can launch projectiles in this dominion.
+            type: boolean
+            default: false
+            enabled: true
+            material: ARROW
+            icon: minecraft:items/item/arrow
+      # 分组：生物伤害与物品 — 怪物伤害玩家与生物掉落物品。
       creature-items:
         display-name: Creature Damage and Items
-        description: Monsters harming players, mob drops and allay pick-ups.
+        description: Monsters harming players and mob drops.
         material: SKELETON_SPAWN_EGG
         icon: minecraft:items/item/skeleton_spawn_egg
         # 权限项 key 为稳定 Flag id，声明顺序即界面显示顺序
@@ -296,102 +387,21 @@ categories:
             enabled: false
             material: DIAMOND
             icon: minecraft:items/item/diamond
-          # 悦灵拾取物品：是否允许悦灵拾取掉落的物品。
-          allay_pickup_item:
-            display-name: Allay Pick Up Item
-            description: Whether allays can pick up dropped items.
-            type: boolean
-            default: true
-            enabled: false
-            material: ALLAY_SPAWN_EGG
-            icon: minecraft:items/item/allay_spawn_egg
-      # 分组：实体 — 生物、爆炸与环境对盔甲架、悬挂实体及坐垫的破坏。
+      # 分组：实体 — 生物与环境对坐垫的破坏。
       decorations:
         display-name: Entities
-        description: Armor stands, hanging entities and cushions damaged by creatures, explosions or the environment.
+        description: Cushions destroyed by creatures or the environment.
         material: ARMOR_STAND
         icon: minecraft:items/item/armor_stand
         # 权限项 key 为稳定 Flag id，声明顺序即界面显示顺序
         options:
-          # 生物伤害盔甲架：非玩家实体是否可以伤害盔甲架。
-          armor_stand_mob_damage:
-            display-name: Armor Stand Mob Damage
-            description: Whether non-player entities can damage armor stands.
-            type: boolean
-            default: false
-            enabled: true
-            material: ARMOR_STAND
-            icon: minecraft:items/item/armor_stand
-          # TNT 伤害盔甲架：是否允许 TNT 爆炸伤害盔甲架。
-          tnt_damage_armor_stand:
-            display-name: TNT Armor Stand Damage
-            description: Whether TNT explosions can damage armor stands.
-            type: boolean
-            default: false
-            enabled: true
-            material: TNT
-            icon: minecraft:blocks/block/tnt_side
-          # 末影水晶伤害盔甲架：是否允许末影水晶爆炸伤害盔甲架。
-          ender_crystal_damage_armor_stand:
-            display-name: End Crystal Armor Stand Damage
-            description: Whether end crystal explosions can damage armor stands.
-            type: boolean
-            default: false
-            enabled: true
-            material: END_CRYSTAL
-            icon: minecraft:items/item/end_crystal
-          # 火球伤害盔甲架：是否允许火球爆炸伤害盔甲架。
-          fireball_damage_armor_stand:
-            display-name: Fireball Armor Stand Damage
-            description: Whether fireball explosions can damage armor stands.
-            type: boolean
-            default: false
-            enabled: true
-            material: FIRE_CHARGE
-            icon: minecraft:items/item/fire_charge
-          # 生物伤害悬挂实体：非玩家实体是否可以伤害悬挂实体。
-          hanging_entity_mob_damage:
-            display-name: Hanging Entity Mob Damage
-            description: Whether non-player entities can damage hanging entities.
-            type: boolean
-            default: true
-            enabled: false
-            material: ITEM_FRAME
-            icon: minecraft:items/item/item_frame
-          # TNT 伤害悬挂实体：是否允许 TNT 爆炸伤害悬挂实体。
-          tnt_damage_hanging_entity:
-            display-name: TNT Hanging Entity Damage
-            description: Whether TNT explosions can damage hanging entities.
-            type: boolean
-            default: false
-            enabled: true
-            material: TNT
-            icon: minecraft:blocks/block/tnt_side
-          # 末影水晶伤害悬挂实体：是否允许末影水晶爆炸伤害悬挂实体。
-          ender_crystal_damage_hanging_entity:
-            display-name: End Crystal Hanging Entity Damage
-            description: Whether end crystal explosions can damage hanging entities.
-            type: boolean
-            default: false
-            enabled: true
-            material: END_CRYSTAL
-            icon: minecraft:items/item/end_crystal
-          # 火球伤害悬挂实体：是否允许火球爆炸伤害悬挂实体。
-          fireball_damage_hanging_entity:
-            display-name: Fireball Hanging Entity Damage
-            description: Whether fireball explosions can damage hanging entities.
-            type: boolean
-            default: false
-            enabled: true
-            material: FIRE_CHARGE
-            icon: minecraft:items/item/fire_charge
           # 生物破坏坐垫：是否允许生物直接或使用生物发射的弹射物破坏坐垫。
           cushion_mob_damage:
             display-name: Cushion Mob Damage
             description: Whether mobs and their projectiles can break cushions.
             type: boolean
             default: true
-            enabled: true
+            enabled: false #26.2
             material: WHITE_WOOL
             icon: minecraft:blocks/block/white_wool
           # 环境移除坐垫：是否允许火、支撑变化、活塞及非玩家非生物来源的弹射物移除坐垫。已识别的爆炸由对应权限控制；不覆盖雷击。
@@ -400,7 +410,7 @@ categories:
             description: Whether fire, physics, pistons and non-player/non-mob projectiles can remove cushions. Known explosions use their own flags; lightning is not covered.
             type: boolean
             default: true
-            enabled: true
+            enabled: false #26.2
             material: WHITE_WOOL
             icon: minecraft:blocks/block/white_wool
       # 分组：爆炸破坏 — TNT、末影水晶、火球、烟花、床与重生锚对方块与实体的破坏。
@@ -420,10 +430,28 @@ categories:
             enabled: true
             material: TNT
             icon: minecraft:blocks/block/tnt_side
+          # TNT 伤害实体：是否允许 TNT 爆炸伤害实体，包含悬挂实体与盔甲架。
+          tnt_damage_entity:
+            display-name: TNT Entity Damage
+            description: Whether TNT explosions can damage entities, including hanging entities and armor stands.
+            type: boolean
+            default: false
+            enabled: true
+            material: TNT
+            icon: minecraft:blocks/block/tnt_side
           # 末影水晶破坏方块：是否允许末影水晶爆炸破坏方块。
           ender_crystal_explode:
             display-name: End Crystal Block Damage
             description: Whether end crystal explosions can destroy blocks.
+            type: boolean
+            default: false
+            enabled: true
+            material: END_CRYSTAL
+            icon: minecraft:items/item/end_crystal
+          # 末影水晶伤害实体：是否允许末影水晶爆炸伤害实体，包含悬挂实体与盔甲架。
+          ender_crystal_damage_entity:
+            display-name: End Crystal Entity Damage
+            description: Whether end crystal explosions can damage entities, including hanging entities and armor stands.
             type: boolean
             default: false
             enabled: true
@@ -438,10 +466,28 @@ categories:
             enabled: true
             material: FIRE_CHARGE
             icon: minecraft:items/item/fire_charge
+          # 火球伤害实体：是否允许火球爆炸伤害实体，包含悬挂实体与盔甲架。
+          fireball_damage_entity:
+            display-name: Fireball Entity Damage
+            description: Whether fireball explosions can damage entities, including hanging entities and armor stands.
+            type: boolean
+            default: false
+            enabled: true
+            material: FIRE_CHARGE
+            icon: minecraft:items/item/fire_charge
           # 床爆炸破坏方块：是否允许床爆炸破坏领地内的方块，包括来自领地外的爆炸。
           bed_explode:
             display-name: Bed Explosion Block Damage
             description: Whether beds can explode and destroy blocks in this dominion.
+            type: boolean
+            default: false
+            enabled: true
+            material: RED_BED
+            icon: minecraft:blocks/block/red_bed_foot_east
+          # 床爆炸伤害实体：是否允许床爆炸伤害领地内的实体。
+          bed_damage_entity:
+            display-name: Bed Explosion Entity Damage
+            description: Whether bed explosions can damage entities in this dominion.
             type: boolean
             default: false
             enabled: true
@@ -456,33 +502,15 @@ categories:
             enabled: true
             material: RESPAWN_ANCHOR
             icon: minecraft:blocks/block/respawn_anchor_top
-          # TNT 伤害实体：是否允许 TNT 爆炸伤害盔甲架和悬挂实体以外的实体。
-          tnt_damage_entity:
-            display-name: TNT Entity Damage
-            description: Whether TNT explosions can damage entities other than armor stands and hanging entities.
+          # 重生锚爆炸伤害实体：是否允许重生锚爆炸伤害领地内的实体。
+          anchor_damage_entity:
+            display-name: Respawn Anchor Explosion Entity Damage
+            description: Whether respawn-anchor explosions can damage entities in this dominion.
             type: boolean
             default: false
             enabled: true
-            material: TNT
-            icon: minecraft:blocks/block/tnt_side
-          # 末影水晶伤害实体：是否允许末影水晶爆炸伤害盔甲架和悬挂实体以外的实体。
-          ender_crystal_damage_entity:
-            display-name: End Crystal Entity Damage
-            description: Whether end crystal explosions can damage entities other than armor stands and hanging entities.
-            type: boolean
-            default: false
-            enabled: true
-            material: END_CRYSTAL
-            icon: minecraft:items/item/end_crystal
-          # 火球伤害实体：是否允许火球爆炸伤害盔甲架和悬挂实体以外的实体。
-          fireball_damage_entity:
-            display-name: Fireball Entity Damage
-            description: Whether fireball explosions can damage entities other than armor stands and hanging entities.
-            type: boolean
-            default: false
-            enabled: true
-            material: FIRE_CHARGE
-            icon: minecraft:items/item/fire_charge
+            material: RESPAWN_ANCHOR
+            icon: minecraft:blocks/block/respawn_anchor_top
           # 烟花伤害实体：是否允许烟花伤害领地内的实体。关闭后仍保留烟花视觉效果。
           firework_damage_entity:
             display-name: Firework Entity Damage
@@ -492,76 +520,6 @@ categories:
             enabled: true
             material: FIREWORK_ROCKET
             icon: minecraft:items/item/firework_rocket
-      # 分组：火焰与燃烧 — 火焰蔓延、方块燃烧与高温伤害。
-      fire:
-        display-name: Fire and Burning
-        description: Fire spread, block burning and heat damage.
-        material: FLINT_AND_STEEL
-        icon: minecraft:items/item/flint_and_steel
-        # 权限项 key 为稳定 Flag id，声明顺序即界面显示顺序
-        options:
-          # 火焰蔓延：阻止火焰在领地内蔓延。
-          fire_spread:
-            display-name: Fire Spread
-            description: Prevent fire spread in dominion.
-            type: boolean
-            default: false
-            enabled: true
-            material: FLINT_AND_STEEL
-            icon: minecraft:items/item/flint_and_steel
-          # 方块燃烧：是否允许方块燃烧。
-          burn_block:
-            display-name: Burn Block
-            description: Whether blocks can burn.
-            type: boolean
-            default: true
-            enabled: true
-            material: FIRE_CHARGE
-            icon: minecraft:items/item/fire_charge
-          # 实体燃烧（火焰）：是否允许非玩家实体燃烧或受到火焰伤害。
-          burn_entity_fire:
-            display-name: Burn Entity (Fire)
-            description: Whether entities other than players can burn or take fire damage.
-            type: boolean
-            default: true
-            enabled: true
-            material: CAMPFIRE
-            icon: minecraft:items/item/campfire
-          # 实体燃烧（岩浆）：是否允许非玩家实体受到岩浆或高温地面伤害。
-          burn_entity_lava:
-            display-name: Burn Entity (Lava)
-            description: Whether entities other than players can take lava or hot-floor damage.
-            type: boolean
-            default: true
-            enabled: false
-            material: LAVA_BUCKET
-            icon: minecraft:items/item/lava_bucket
-      # 分组：液体流动 — 外部水和岩浆流入领地。
-      fluids:
-        display-name: Fluid Flow
-        description: External water and lava flowing into a dominion.
-        material: WATER_BUCKET
-        icon: minecraft:items/item/water_bucket
-        # 权限项 key 为稳定 Flag id，声明顺序即界面显示顺序
-        options:
-          # 水流入：是否允许外部水流入领地。
-          flow_in_water:
-            display-name: Water Flow In
-            description: Whether external water can flow into this dominion.
-            type: boolean
-            default: true
-            enabled: true
-            material: WATER_BUCKET
-            icon: minecraft:items/item/water_bucket
-          # 岩浆流入：是否允许外部岩浆流入领地。
-          flow_in_lava:
-            display-name: Lava Flow In
-            description: Whether external lava can flow into this dominion.
-            type: boolean
-            default: true
-            enabled: true
-            material: LAVA_BUCKET
-            icon: minecraft:items/item/lava_bucket
       # 分组：自然变化 — 重力、结冰、积雪、腐烂与自然方块变化。
       natural-changes:
         display-name: Natural Changes
@@ -573,10 +531,10 @@ categories:
           # 掉落方块：是否允许受重力影响的方块在领地内下落（关闭后会变为掉落物）。
           gravity_block:
             display-name: Falling Block
-            description: Whether gravity block can fall in dominion (false will make them to item).
+            description: Whether gravity block can fall in dominion (false will make them to item). When disabled, item entities and projectiles cannot cross the dominion border.
             type: boolean
             default: true
-            enabled: false
+            enabled: true
             material: SAND
             icon: minecraft:blocks/block/sand
           # 冰融化：是否允许冰融化。
@@ -624,15 +582,6 @@ categories:
             enabled: true
             material: SNOW_BLOCK
             icon: minecraft:blocks/block/stone
-          # 玩家踩踏耕地：是否允许玩家踩踏耕地。
-          trample:
-            display-name: Player Trample Farmland
-            description: Whether players can trample farmland.
-            type: boolean
-            default: true
-            enabled: true
-            material: FARMLAND
-            icon: minecraft:blocks/block/farmland
           # 树叶腐烂：是否允许树叶腐烂。
           decay:
             display-name: Leaf Decay
@@ -645,12 +594,54 @@ categories:
           # 阻止下界传送：目标锚点在领地内且目标位置没有现成传送门时，是否阻止传送；已有目标门不受影响。
           nether_portal_create:
             display-name: Block Nether Portal Travel
-            description: Whether to block Nether portal travel when the destination has no portal and its anchor is inside a dominion. Existing destination portals are allowed.
+            description: Whether to block Nether portal travel and destination portal generation when the destination has no portal and its anchor is inside a dominion. Existing destination portals are allowed.
             type: boolean
             default: false
             enabled: true
             material: OBSIDIAN
             icon: minecraft:blocks/block/obsidian
+            # 阻止传送时显示给玩家的提示，支持 & 颜色代码；留空或删除则使用内置文本。
+            # kick 为找不到可替代落点时踢出玩家显示的理由。
+            messages:
+              title: "&c传送被阻止"
+              subtitle: "&e目标锚点有领地阻擋"
+              kick: "&c传送锚点错误"
+            # 火焰蔓延：阻止火焰在领地内蔓延。
+          fire_spread:
+            display-name: Fire Spread
+            description: Prevent fire spread in dominion.
+            type: boolean
+            default: false
+            enabled: true
+            material: FLINT_AND_STEEL
+            icon: minecraft:items/item/flint_and_steel
+          # 方块燃烧：是否允许方块燃烧。
+          burn_block:
+            display-name: Burn Block
+            description: Whether blocks can burn.
+            type: boolean
+            default: true
+            enabled: true
+            material: FIRE_CHARGE
+            icon: minecraft:items/item/fire_charge
+          # 实体燃烧（火焰）：是否允许非玩家实体燃烧或受到火焰伤害。
+          burn_entity_fire:
+            display-name: Burn Entity (Fire)
+            description: Whether entities other than players can burn or take fire damage.
+            type: boolean
+            default: true
+            enabled: false
+            material: CAMPFIRE
+            icon: minecraft:items/item/campfire
+          # 实体燃烧（岩浆）：是否允许非玩家实体受到岩浆或高温地面伤害。
+          burn_entity_lava:
+            display-name: Burn Entity (Lava)
+            description: Whether entities other than players can take lava or hot-floor damage.
+            type: boolean
+            default: true
+            enabled: false
+            material: LAVA_BUCKET
+            icon: minecraft:items/item/lava_bucket
       # 分组：外部机械与触发 — 领地边界外的漏斗、活塞及压力触发行为。
       mechanisms:
         display-name: External Mechanisms
@@ -665,7 +656,7 @@ categories:
             description: False to prevent outside hopper from pushing items into containers in dominion.
             type: boolean
             default: false
-            enabled: true
+            enabled: false
             material: HOPPER
             icon: minecraft:items/item/hopper
           # 漏斗（防取出）：关闭后可阻止漏斗从领地内容器取走物品。
@@ -674,18 +665,9 @@ categories:
             description: False to prevent hoppers from taking items out of the dominion.
             type: boolean
             default: false
-            enabled: true
+            enabled: false
             material: HOPPER
             icon: minecraft:items/item/hopper
-          # 活塞：关闭后可阻止活塞跨领地推动/拉动方块。
-          piston_outside:
-            display-name: Piston
-            description: False to prevent piston from pushing/pulling blocks across dominion.
-            type: boolean
-            default: false
-            enabled: true
-            material: PISTON
-            icon: minecraft:blocks/block/piston_side
           # 压力板（投射物）：投射物（箭/雪球）是否可以触发压力板。
           trig_pressure_proj:
             display-name: Pressure Plate (Projectile)
@@ -713,6 +695,33 @@ categories:
             enabled: false
             material: LIGHT_WEIGHTED_PRESSURE_PLATE
             icon: minecraft:blocks/block/gold_block
+          # 按钮（投射物）：是否允许投射物按按钮；关闭后投射物无法触发按钮。
+          button_projectile:
+            display-name: Button (Projectile)
+            description: Whether projectiles can press buttons in this dominion.
+            type: boolean
+            default: false
+            enabled: true
+            material: STONE_BUTTON
+            icon: minecraft:blocks/block/stone
+          # 标靶（投射物）：是否允许箭、三叉戟、雪球、鸡蛋、末影珍珠、附魔之瓶、喷溅/滞留药水、火焰弹、烟花火箭、羊驼唾沫、末影之眼或鞘翅撞击启动标靶。
+          target_projectile:
+            display-name: Target Block (Projectiles)
+            description: Whether arrows, tridents, snowballs, eggs, ender pearls, experience bottles, splash/lingering potions, fire charges, firework rockets, llama spit, eyes of ender or elytra impacts can activate target blocks.
+            type: boolean
+            default: false
+            enabled: true
+            material: TARGET
+            icon: minecraft:blocks/block/target_side
+          # 风弹互动：是否允许任意风弹触发按钮、门、拉杆与压力板。
+          wind_charge_interact:
+            display-name: Wind Charge Interaction
+            description: Whether wind charges can trigger buttons, doors, levers and pressure plates.
+            type: boolean
+            default: true
+            enabled: true
+            material: WIND_CHARGE
+            icon: minecraft:items/item/wind_charge
       # 分组：界面与边界 — 领地边界显示。
       visuals:
         display-name: Visuals and Border
@@ -724,12 +733,66 @@ categories:
           # 显示边界：玩家进入时显示领地边界。
           show_border:
             display-name: Show Border
-            description: Show dominion border to player when walking in.
+            description: Show the crossing ring to nearby players when someone walks in or out. The personal 15-block frame is always shown.
             type: boolean
             default: true
             enabled: false
             material: BRICK_WALL
             icon: minecraft:blocks/block/bricks
+          # 水流入：是否允许外部水流入领地。
+          flow_in_water:
+            display-name: Water Flow In
+            description: Whether external water can flow into this dominion.
+            type: boolean
+            default: true
+            enabled: true
+            material: WATER_BUCKET
+            icon: minecraft:items/item/water_bucket
+          # 岩浆流入：是否允许外部岩浆流入领地。
+          flow_in_lava:
+            display-name: Lava Flow In
+            description: Whether external lava can flow into this dominion.
+            type: boolean
+            default: true
+            enabled: true
+            material: LAVA_BUCKET
+            icon: minecraft:items/item/lava_bucket
+          # 活塞：关闭后可阻止活塞跨领地推动/拉动方块。
+          piston_outside:
+            display-name: Piston
+            description: False to prevent piston from pushing/pulling blocks across dominion.
+            type: boolean
+            default: false
+            enabled: true
+            material: PISTON
+            icon: minecraft:blocks/block/piston_side
+          # 载具边界：关闭后船、箱船、竹筏、箱筏与各类矿车（含 TNT 矿车）无法穿越领地边界。
+          vehicle_boundary:
+            display-name: Vehicle Boundary
+            description: Whether boats, rafts and minecarts (including TNT minecarts) may cross the dominion border. When disabled the vehicle and its passengers stay outside.
+            type: boolean
+            default: true
+            enabled: true
+            material: OAK_BOAT
+            icon: minecraft:items/item/oak_boat
+          # 掉落物与投射物边界：关闭后掉落物与投射物无法穿越领地边界。
+          item_boundary:
+            display-name: Item and Projectile Boundary
+            description: Whether dropped items and projectiles may cross the dominion border. When disabled they are pushed back and stay outside.
+            type: boolean
+            default: true
+            enabled: true
+            material: ARROW
+            icon: minecraft:items/item/arrow
+          # 药水边界：关闭后喷溅药水效果会被清除，滞留药水云会被移出领地。
+          potion_boundary:
+            display-name: Potion Boundary
+            description: Whether splash and lingering potions may cross the dominion border or affect entities inside. When disabled the effects are cleared or the cloud is moved outside.
+            type: boolean
+            default: true
+            enabled: true
+            material: SPLASH_POTION
+            icon: minecraft:items/item/splash_potion
   # 玩家权限：访客、成员、权限组与权限模板共用的玩家行为
   privilege:
     flag-type: privilege
@@ -794,8 +857,8 @@ categories:
             display-name: Teleportation
             description: False means can't teleport to this dominion.
             type: boolean
-            default: false
-            enabled: true
+            default: true
+            enabled: false
             material: ENDER_EYE
             icon: minecraft:items/item/ender_eye
           # 飞行：不是鞘翅飞行，而是类似创造模式飞行。
@@ -875,7 +938,7 @@ categories:
             description: Whether flowers and other contents can be placed into flower pots.
             type: boolean
             default: false
-            enabled: true
+            enabled: false
             material: FLOWER_POT
             icon: minecraft:blocks/block/flower_pot
           # 取出花盆内容物：是否可以从花盆中取出花和其他内容物。
@@ -884,7 +947,7 @@ categories:
             description: Whether flowers and other contents can be removed from flower pots.
             type: boolean
             default: false
-            enabled: true
+            enabled: false
             material: FLOWER_POT
             icon: minecraft:blocks/block/flower_pot
           # 花盆：是否可以打开花盆。
@@ -991,7 +1054,7 @@ categories:
             description: Whether can interact with item frame (rotate item).
             type: boolean
             default: false
-            enabled: true
+            enabled: false
             material: ITEM_FRAME
             icon: minecraft:items/item/item_frame
           # 放置坐垫：是否允许玩家放置坐垫。
@@ -1000,7 +1063,7 @@ categories:
             description: Whether players can place cushions.
             type: boolean
             default: false
-            enabled: true
+            enabled: false
             material: WHITE_WOOL
             icon: minecraft:blocks/block/white_wool
           # 拆除坐垫：是否允许玩家直接或使用玩家发射的弹射物拆除坐垫。
@@ -1009,7 +1072,7 @@ categories:
             description: Whether players can break cushions directly or with their projectiles.
             type: boolean
             default: false
-            enabled: true
+            enabled: false
             material: WHITE_WOOL
             icon: minecraft:blocks/block/white_wool
       # 分组：物品管理 — 拾取和丢弃物品。
@@ -1531,7 +1594,7 @@ categories:
             description: Whether players can charge bows and crossbows.
             type: boolean
             default: false
-            enabled: true
+            enabled: false
             material: BOW
             icon: minecraft:items/item/bow
           # 发射箭矢：玩家是否可以发射箭矢。
@@ -1604,8 +1667,8 @@ categories:
             type: boolean
             default: false
             enabled: true
-            material: FIRE_CHARGE
-            icon: minecraft:items/item/fire_charge
+            material: WIND_CHARGE
+            icon: minecraft:items/item/wind_charge
           # 风弹命中：玩家发射的风弹是否可以命中方块或实体。
           wind_charge_hit:
             display-name: Wind Charge Impact
@@ -1613,8 +1676,8 @@ categories:
             type: boolean
             default: false
             enabled: true
-            material: FIRE_CHARGE
-            icon: minecraft:items/item/fire_charge
+            material: WIND_CHARGE
+            icon: minecraft:items/item/wind_charge
           # 风弹爆炸：玩家发射的风弹是否可以爆炸。
           wind_charge_explode:
             display-name: Wind Charge Explosion
@@ -1622,8 +1685,8 @@ categories:
             type: boolean
             default: false
             enabled: true
-            material: FIRE_CHARGE
-            icon: minecraft:items/item/fire_charge
+            material: WIND_CHARGE
+            icon: minecraft:items/item/wind_charge
           # 扔鸡蛋：是否可以扔鸡蛋。
           egg:
             display-name: Throw Egg
@@ -1642,6 +1705,15 @@ categories:
             enabled: true
             material: FISHING_ROD
             icon: minecraft:items/item/fishing_rod
+          # 使用药水：是否允许饮用、投掷喷溅药水与滞留药水。
+          potion:
+            display-name: Use Potion
+            description: Whether players can drink potions or throw splash and lingering potions.
+            type: boolean
+            default: true
+            enabled: true
+            material: POTION
+            icon: minecraft:items/item/potion
       # 分组：战斗 — 战斗、袭击及实体伤害。
       combat:
         display-name: Combat

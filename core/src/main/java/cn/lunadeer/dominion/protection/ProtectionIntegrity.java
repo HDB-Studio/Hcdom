@@ -12,15 +12,28 @@ import org.bukkit.event.block.BlockIgniteEvent;
 import org.bukkit.event.block.BlockPistonExtendEvent;
 import org.bukkit.event.block.BlockPistonRetractEvent;
 import org.bukkit.event.block.BlockPlaceEvent;
+import org.bukkit.event.block.BlockRedstoneEvent;
 import org.bukkit.event.block.BlockSpreadEvent;
 import org.bukkit.event.block.LeavesDecayEvent;
+import org.bukkit.event.entity.AreaEffectCloudApplyEvent;
 import org.bukkit.event.entity.EntityChangeBlockEvent;
 import org.bukkit.event.entity.CreatureSpawnEvent;
+import org.bukkit.event.entity.EntityCombustEvent;
 import org.bukkit.event.entity.EntityDamageByEntityEvent;
+import org.bukkit.event.entity.EntityDamageEvent;
 import org.bukkit.event.entity.EntityDropItemEvent;
 import org.bukkit.event.entity.EntityExplodeEvent;
 import org.bukkit.event.entity.EntityPickupItemEvent;
 import org.bukkit.event.entity.EntityPortalEvent;
+import org.bukkit.event.entity.EntitySpawnEvent;
+import org.bukkit.event.entity.EntityTeleportEvent;
+import org.bukkit.event.entity.ProjectileHitEvent;
+import org.bukkit.event.entity.ProjectileLaunchEvent;
+import org.bukkit.event.entity.EntityInteractEvent;
+import org.bukkit.event.entity.ExplosionPrimeEvent;
+import org.bukkit.event.entity.ItemSpawnEvent;
+import org.bukkit.event.entity.LingeringPotionSplashEvent;
+import org.bukkit.event.entity.PotionSplashEvent;
 import org.bukkit.event.hanging.HangingBreakByEntityEvent;
 import org.bukkit.event.hanging.HangingPlaceEvent;
 import org.bukkit.event.inventory.InventoryMoveItemEvent;
@@ -33,6 +46,8 @@ import org.bukkit.event.player.PlayerHarvestBlockEvent;
 import org.bukkit.event.player.PlayerInteractEntityEvent;
 import org.bukkit.event.player.PlayerInteractEvent;
 import org.bukkit.event.player.PlayerPortalEvent;
+import org.bukkit.event.vehicle.VehicleDestroyEvent;
+import org.bukkit.event.vehicle.VehicleMoveEvent;
 import org.bukkit.plugin.Plugin;
 import org.bukkit.plugin.RegisteredListener;
 
@@ -80,10 +95,38 @@ public final class ProtectionIntegrity {
         REQUIRED.put("break hanging entity", HangingBreakByEntityEvent.class);
         REQUIRED.put("entity explosion", EntityExplodeEvent.class);
         REQUIRED.put("block explosion", BlockExplodeEvent.class);
-        REQUIRED.put("entity damage", EntityDamageByEntityEvent.class);
+        REQUIRED.put("explosion prime", ExplosionPrimeEvent.class);
+        REQUIRED.put("entity damage", EntityDamageEvent.class);
+        REQUIRED.put("entity damage by entity", EntityDamageByEntityEvent.class);
+        REQUIRED.put("potion splash", PotionSplashEvent.class);
+        REQUIRED.put("lingering potion splash", LingeringPotionSplashEvent.class);
+        REQUIRED.put("area effect cloud", AreaEffectCloudApplyEvent.class);
+        REQUIRED.put("item spawn", ItemSpawnEvent.class);
+        REQUIRED.put("entity teleport", EntityTeleportEvent.class);
+        REQUIRED.put("entity combust", EntityCombustEvent.class);
+        REQUIRED.put("redstone change", BlockRedstoneEvent.class);
+        REQUIRED.put("projectile launch", ProjectileLaunchEvent.class);
+        REQUIRED.put("projectile hit", ProjectileHitEvent.class);
+        REQUIRED.put("entity interact", EntityInteractEvent.class);
+        REQUIRED.put("entity spawn", EntitySpawnEvent.class);
         REQUIRED.put("creature spawn", CreatureSpawnEvent.class);
         REQUIRED.put("creature pickup item", EntityPickupItemEvent.class);
         REQUIRED.put("creature drop item", EntityDropItemEvent.class);
+        REQUIRED.put("vehicle destroy", VehicleDestroyEvent.class);
+        REQUIRED.put("vehicle move", VehicleMoveEvent.class);
+        // Paper only: absent on Spigot, where the listener cannot be registered either.
+        putIfPresent("entity move", "io.papermc.paper.event.entity.EntityMoveEvent");
+    }
+
+    private static void putIfPresent(String label, String className) {
+        try {
+            Class<?> type = Class.forName(className);
+            if (Event.class.isAssignableFrom(type)) {
+                REQUIRED.put(label, type.asSubclass(Event.class));
+            }
+        } catch (ClassNotFoundException | LinkageError ignored) {
+            // The event does not exist on this server implementation.
+        }
     }
 
     private ProtectionIntegrity() {

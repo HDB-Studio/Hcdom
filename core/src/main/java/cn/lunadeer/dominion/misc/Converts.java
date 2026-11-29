@@ -34,6 +34,8 @@ public class Converts {
 
         public String unknownEnvFlag = "Unknown environment flag: {0}.";
         public String unknownPreFlag = "Unknown privilege flag: {0}.";
+        public String disabledEnvFlag = "The environment flag ({0}) is disabled and cannot be used by commands.";
+        public String disabledPreFlag = "The privilege flag ({0}) is disabled and cannot be used by commands.";
 
         public String unknownDominion = "Unknown dominion: {0}.";
 
@@ -144,9 +146,13 @@ public class Converts {
         EnvFlag flag = Flags.getActiveEnvFlag(flagName);
         if (flag == null) {
             throw new DominionException(Language.convertsText.unknownEnvFlag, flagName);
-        } else {
-            return flag;
         }
+        // Disabled flags are hidden from the menu and their command entry must stay
+        // unusable; getEnable() is live so a config reload takes effect immediately.
+        if (!flag.getEnable()) {
+            throw new DominionException(Language.convertsText.disabledEnvFlag, flagName);
+        }
+        return flag;
     }
 
     /**
@@ -160,9 +166,11 @@ public class Converts {
         PriFlag flag = Flags.getActivePriFlag(flagName);
         if (flag == null) {
             throw new DominionException(Language.convertsText.unknownPreFlag, flagName);
-        } else {
-            return flag;
         }
+        if (!flag.getEnable()) {
+            throw new DominionException(Language.convertsText.disabledPreFlag, flagName);
+        }
+        return flag;
     }
 
     /**

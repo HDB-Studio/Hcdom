@@ -45,7 +45,8 @@ public class InteractProtectionListener implements Listener {
         if (event.getAction() == Action.PHYSICAL) {
             // Trampling crops and stepping on pressure plates happen without a right click.
             if (type == Material.FARMLAND) {
-                ProtectionSupport.denyEnvironment(block.getLocation(), Flags.TRAMPLE, event);
+                // Players and non-player entities share the trample switch.
+                ProtectionSupport.denyEnvironment(block.getLocation(), Flags.MOB_TRAMPLE, event);
             } else if (type.name().endsWith("_PRESSURE_PLATE")) {
                 ProtectionSupport.denyPlayer(player, block.getLocation(), Flags.PRESSURE, event);
             }

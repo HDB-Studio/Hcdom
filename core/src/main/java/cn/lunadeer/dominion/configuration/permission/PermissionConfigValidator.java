@@ -29,6 +29,16 @@ public final class PermissionConfigValidator {
     private static final Pattern ICON_PATTERN = Pattern.compile("[a-z0-9_.-]+:[a-z0-9_./-]+");
     private static final String RESERVED_GROUP_ID = "ungrouped";
 
+    /** Fields a permission option may declare; anything else is ignored by the loader. */
+    private static final Set<String> OPTION_FIELDS = Set.of(
+            "display-name", "description", "type", "default", "enabled", "material", "icon", "messages");
+
+    /**
+     * Material names that only exist on newer server versions. They are accepted so one bundled
+     * preset keeps working on 1.20.1, where the flag falls back to its declared material.
+     */
+    private static final Set<String> FORWARD_COMPATIBLE_MATERIALS = Set.of("WIND_CHARGE");
+
     private PermissionConfigValidator() {
     }
 
@@ -53,6 +63,46 @@ public final class PermissionConfigValidator {
             throw new PermissionConfigException(errors);
         }
         return new PermissionSchema(schemaVersion, defaultType, valueTypes, categories);
+    }
+
+    /**
+     * Lists option fields that are not recognised and will be ignored at runtime.
+     * <p>
+     * Unknown fields are reported as warnings rather than validation errors: a single typo or
+     * a stray nested block must not make the whole permission configuration fall back to the
+     * built-in defaults.
+     *
+     * @return dotted paths of the ignored fields, empty when everything is recognised
+     */
+    static List<String> collectUnknownOptionFields(@NotNull ConfigurationSection root) {
+        List<String> unknown = new ArrayList<>();
+        ConfigurationSection categories = root.getConfigurationSection("categories");
+        if (categories == null) {
+            return unknown;
+        }
+        for (String categoryId : categories.getKeys(false)) {
+            ConfigurationSection category = categories.getConfigurationSection(categoryId);
+            if (category == null) continue;
+            ConfigurationSection groups = category.getConfigurationSection("groups");
+            if (groups == null) continue;
+            for (String groupId : groups.getKeys(false)) {
+                ConfigurationSection group = groups.getConfigurationSection(groupId);
+                if (group == null) continue;
+                ConfigurationSection options = group.getConfigurationSection("options");
+                if (options == null) continue;
+                for (String optionId : options.getKeys(false)) {
+                    ConfigurationSection option = options.getConfigurationSection(optionId);
+                    if (option == null) continue;
+                    for (String key : option.getKeys(false)) {
+                        if (!OPTION_FIELDS.contains(key)) {
+                            unknown.add("categories." + categoryId + ".groups." + groupId
+                                    + ".options." + optionId + "." + key);
+                        }
+                    }
+                }
+            }
+        }
+        return unknown;
     }
 
     private static int readSchemaVersion(ConfigurationSection root, List<String> errors) {
@@ -268,8 +318,9 @@ public final class PermissionConfigValidator {
             boolean enabled = readOptionalBoolean(option, path, "enabled", true, errors);
             String material = readMaterial(option, path, "STONE", errors);
             String icon = readIcon(option, path, errors);
+            Map<String, String> messages = readMessages(option, path, errors);
             options.add(new PermissionOption(optionId, displayName, description, typeId,
-                    defaultValue, enabled, material, icon));
+                    defaultValue, enabled, material, icon, messages));
         }
         return options;
     }
@@ -336,12 +387,44 @@ public final class PermissionConfigValidator {
         return section.getBoolean(key);
     }
 
+    private static Map<String, String> readMessages(ConfigurationSection option,
+                                                    String path,
+                                                    List<String> errors) {
+        if (!option.contains("messages")) {
+            return Map.of();
+        }
+        ConfigurationSection section = option.getConfigurationSection("messages");
+        if (section == null) {
+            errors.add(path + ".messages must be a section");
+            return Map.of();
+        }
+        Map<String, String> messages = new LinkedHashMap<>();
+        for (String key : section.getKeys(false)) {
+            String keyPath = path + ".messages." + key;
+            if (!ID_PATTERN.matcher(key).matches()) {
+                errors.add(keyPath + " has an invalid message key; expected [a-z0-9_-]+");
+            }
+            if (!section.isString(key)) {
+                errors.add(keyPath + " must be a string");
+                continue;
+            }
+            String value = section.getString(key, "").trim();
+            if (value.isEmpty()) {
+                errors.add(keyPath + " must be a non-empty string");
+                continue;
+            }
+            messages.put(key, value);
+        }
+        return Map.copyOf(messages);
+    }
+
     private static String readMaterial(ConfigurationSection section,
                                        String path,
                                        String fallback,
                                        List<String> errors) {
         String material = readOptionalString(section, path, "material", fallback, errors).trim();
-        if (Material.matchMaterial(material) == null) {
+        if (Material.matchMaterial(material) == null
+                && !FORWARD_COMPATIBLE_MATERIALS.contains(material.toUpperCase(Locale.ROOT))) {
             errors.add(path + ".material '" + material + "' is not a valid Bukkit Material");
         }
         return material;

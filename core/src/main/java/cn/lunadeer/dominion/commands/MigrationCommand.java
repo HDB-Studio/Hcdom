@@ -17,11 +17,14 @@ import cn.lunadeer.dominion.utils.XLogger;
 import cn.lunadeer.dominion.utils.command.Argument;
 import cn.lunadeer.dominion.utils.command.SecondaryCommand;
 import cn.lunadeer.dominion.utils.configuration.ConfigurationPart;
+import cn.lunadeer.dominion.utils.scheduler.Scheduler;
 import org.bukkit.World;
 import org.bukkit.command.CommandSender;
 import org.bukkit.entity.Player;
 
 import java.util.List;
+import java.util.concurrent.atomic.AtomicInteger;
+import java.util.function.Consumer;
 
 import static cn.lunadeer.dominion.Dominion.adminPermission;
 import static cn.lunadeer.dominion.Dominion.defaultPermission;
@@ -38,6 +41,7 @@ public class MigrationCommand {
         public String migrateAllDescription = "Migrate all residences to dominions.";
         public String notEnabled = "Residence migration is not enabled.";
         public String noData = "No residence data found.";
+        public String migratingProgress = "Migrating residences: {0}/{1}";
     }
 
     /**
@@ -89,35 +93,83 @@ public class MigrationCommand {
                     throw new DominionException(Language.migrationCommandText.notYourResidence, resName);
                 }
             }
-            doMigrateCreate(sender, resNode);
+            doMigrateCreate(sender, resNode, ignored -> {
+            });
         } catch (Exception e) {
             Notification.error(sender, Language.migrationCommandText.migrateFailed, e.getMessage());
         }
     }
 
     /**
-     * Performs the actual migration creation process.
+     * Creates one dominion from a residence.
+     * <p>
+     * Database work runs asynchronously, while world lookup and the create event stay on the
+     * server thread; the callback always runs on the server thread exactly once.
      *
-     * @param sender the player
+     * @param sender the command sender
      * @param node   the residence node
-     * @throws Exception if an error occurs during migration
+     * @param done   callback receiving whether the dominion was created
      */
-    private static void doMigrateCreate(CommandSender sender, ResMigration.ResidenceNode node) throws Exception {
-        PlayerDTO ownerDTO = PlayerDOO.create(node.owner, node.ownerName);
-        CuboidDTO cuboidDTO = new CuboidDTO(node.loc1, node.loc2);
-        World world = toWorld(node.world.getUID());
+    private static void doMigrateCreate(CommandSender sender, ResMigration.ResidenceNode node,
+                                        Consumer<Boolean> done) {
+        Scheduler.runTaskAsync(() -> {
+            PlayerDTO ownerDTO;
+            String name;
+            try {
+                ownerDTO = PlayerDOO.create(node.owner, node.ownerName);
+                name = uniqueName(node.name);
+            } catch (Exception e) {
+                reportFailure(sender, e);
+                Scheduler.runTask(() -> done.accept(false));
+                return;
+            }
+            Scheduler.runTask(() -> {
+                World world;
+                try {
+                    world = toWorld(node.world.getUID());
+                } catch (Exception e) {
+                    reportFailure(sender, e);
+                    done.accept(false);
+                    return;
+                }
+                if (world == null) {
+                    reportFailure(sender, new DominionException(Language.migrationCommandText.migrateFailed,
+                            "world " + node.world.getUID() + " is not loaded"));
+                    done.accept(false);
+                    return;
+                }
+                DominionProvider.getInstance().createDominion(
+                                sender, name, ownerDTO.getUuid(), world,
+                                new CuboidDTO(node.loc1, node.loc2), true)
+                        .whenComplete((dominion, throwable) -> Scheduler.runTaskAsync(() -> {
+                            if (throwable != null) {
+                                reportFailure(sender, throwable);
+                            } else if (dominion != null) {
+                                try {
+                                    postProcessMigration(sender, node, dominion);
+                                } catch (Exception e) {
+                                    XLogger.error(e);
+                                }
+                            }
+                            Scheduler.runTask(() -> done.accept(throwable == null && dominion != null));
+                        }));
+            });
+        });
+    }
+
+    private static String uniqueName(String base) throws Exception {
         int renameNumber = 0;
-        while (DominionDOO.select(renameNumber == 0 ? node.name : node.name + "_" + renameNumber) != null) {
+        while (DominionDOO.select(renameNumber == 0 ? base : base + "_" + renameNumber) != null) {
             renameNumber++;
         }
-        DominionDTO dominion = DominionProvider.getInstance().createDominion(
-                sender,
-                renameNumber == 0 ? node.name : node.name + "_" + renameNumber,
-                ownerDTO.getUuid(), world, cuboidDTO, true).get();
-        if (dominion != null) {
-            Notification.info(sender, Language.migrationCommandText.migrateSuccess, node.name);
-            postProcessMigration(sender, node, dominion);
-        }
+        return renameNumber == 0 ? base : base + "_" + renameNumber;
+    }
+
+    private static void reportFailure(CommandSender sender, Throwable throwable) {
+        String message = throwable == null || throwable.getMessage() == null
+                ? "unknown error" : throwable.getMessage();
+        Notification.error(sender, Language.migrationCommandText.migrateFailed, message);
+        XLogger.error(throwable);
     }
 
     /**
@@ -145,21 +197,38 @@ public class MigrationCommand {
     }
 
     public static void migrateAll(CommandSender sender) {
+        if (!Configuration.residenceMigration) {
+            Notification.error(sender, Language.migrationCommandText.notEnabled);
+            return;
+        }
         List<ResMigration.ResidenceNode> res_data = CacheManager.instance.getResidenceCache().getResidenceData();
         if (res_data == null || res_data.isEmpty()) {
             Notification.error(sender, Language.migrationCommandText.noData);
             return;
         }
-        int successCount = 0;
-        for (ResMigration.ResidenceNode resNode : res_data) {
-            try {
-                doMigrateCreate(sender, resNode);
-                successCount++;
-            } catch (Exception e) {
-                Notification.error(sender, Language.migrationCommandText.migrateFailed, e.getMessage());
-                XLogger.error(e);
-            }
+        migrateNext(sender, res_data, 0, new AtomicInteger());
+    }
+
+    /**
+     * Migrates residences one at a time so each create event runs on the server thread before the
+     * next database write starts.
+     */
+    private static void migrateNext(CommandSender sender, List<ResMigration.ResidenceNode> nodes,
+                                    int index, AtomicInteger successCount) {
+        if (index >= nodes.size()) {
+            Notification.info(sender, Language.migrationCommandText.migrateSuccess,
+                    successCount.get() + "/" + nodes.size());
+            return;
         }
-        Notification.info(sender, Language.migrationCommandText.migrateSuccess, successCount + "/" + res_data.size());
+        doMigrateCreate(sender, nodes.get(index), success -> {
+            if (success) {
+                successCount.incrementAndGet();
+            }
+            if ((index + 1) % 25 == 0) {
+                Notification.info(sender, Language.migrationCommandText.migratingProgress,
+                        index + 1, nodes.size());
+            }
+            migrateNext(sender, nodes, index + 1, successCount);
+        });
     }
 }

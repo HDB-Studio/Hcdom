@@ -26,8 +26,8 @@ abstract class RepositorySupport {
     protected static <T> T sql(SqlSupplier<T> supplier) throws SQLException {
         SqlSession session = null;
         DatabaseManager manager = DatabaseManager.instance;
-        if (manager != null) {
-            manager.beginOperation();
+        if (manager != null && !manager.beginOperation()) {
+            throw new SQLException("The database is shutting down; operation refused.");
         }
         try {
             session = DatabaseManager.instance.openSession();

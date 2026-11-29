@@ -3,11 +3,21 @@ package cn.lunadeer.dominion.events;
 import cn.lunadeer.dominion.configuration.Configuration;
 import cn.lunadeer.dominion.handler.*;
 import cn.lunadeer.dominion.protection.BlockProtectionListener;
+import cn.lunadeer.dominion.protection.BoundaryBarrierListener;
+import cn.lunadeer.dominion.protection.BurnProtectionListener;
+import cn.lunadeer.dominion.protection.CreatureMoveProtectionListener;
 import cn.lunadeer.dominion.protection.CreatureProtectionListener;
 import cn.lunadeer.dominion.protection.EntityProtectionListener;
 import cn.lunadeer.dominion.protection.ExplosionProtectionListener;
 import cn.lunadeer.dominion.protection.InteractProtectionListener;
+import cn.lunadeer.dominion.protection.MechanismTriggerProtectionListener;
 import cn.lunadeer.dominion.protection.PortalProtectionListener;
+import cn.lunadeer.dominion.protection.PressurePlateProtectionListener;
+import cn.lunadeer.dominion.protection.PlayerActionFlagProtectionListener;
+import cn.lunadeer.dominion.protection.PlayerProjectileFlagProtectionListener;
+import cn.lunadeer.dominion.protection.PotionBoundaryProtectionListener;
+import cn.lunadeer.dominion.protection.VehicleBoundaryProtectionListener;
+import cn.lunadeer.dominion.protection.WindChargeProtectionListener;
 import cn.lunadeer.dominion.utils.XLogger;
 import cn.lunadeer.dominion.utils.XVersionManager;
 import org.bukkit.Bukkit;
@@ -54,6 +64,7 @@ public class EventsRegister {
         new SelectPointEventsHandler(plugin);
         new FlyCheckHandler(plugin);
         new FlagRegisterHandler(plugin);
+        new BoundaryEffectListener(plugin);
         if (Configuration.protection.enable) {
             new BlockProtectionListener(plugin);
             new PortalProtectionListener(plugin);
@@ -61,6 +72,19 @@ public class EventsRegister {
             new ExplosionProtectionListener(plugin);
             new EntityProtectionListener(plugin);
             new CreatureProtectionListener(plugin);
+            new BurnProtectionListener(plugin);
+            new PressurePlateProtectionListener(plugin);
+            new MechanismTriggerProtectionListener(plugin);
+            new WindChargeProtectionListener(plugin);
+            new PlayerProjectileFlagProtectionListener(plugin);
+            new PlayerActionFlagProtectionListener(plugin);
+            new BoundaryBarrierListener(plugin);
+            new PotionBoundaryProtectionListener(plugin);
+            new VehicleBoundaryProtectionListener(plugin);
+            if (isPaper()) {
+                // EntityMoveEvent only exists on Paper; skip the class entirely on Spigot.
+                new CreatureMoveProtectionListener(plugin);
+            }
         }
     }
 

@@ -14,36 +14,57 @@ import static cn.lunadeer.dominion.utils.Misc.formatString;
 public class XLogger {
     public static XLogger instance;
 
+    /**
+     * Fallback used outside a running server (unit tests, very early startup), so logging a
+     * diagnostic never turns into a NullPointerException.
+     */
+    private static final java.util.logging.Logger FALLBACK =
+            java.util.logging.Logger.getLogger("hcdom");
+
     public XLogger(@NotNull JavaPlugin plugin) {
         instance = this;
         this.sender = plugin.getServer().getConsoleSender();
     }
 
     public static XLogger setDebug(boolean debug) {
+        if (instance == null) return null;
         instance.debug = debug;
         return instance;
     }
 
     public static boolean isDebug() {
-        return instance.debug;
+        return instance != null && instance.debug;
     }
 
     private final ConsoleCommandSender sender;
     private boolean debug = false;
 
     public static void info(String message) {
+        if (instance == null) {
+            FALLBACK.info(message);
+            return;
+        }
         Notification.info(instance.sender, "&a I | " + message);
     }
 
     public static void warn(String message) {
+        if (instance == null) {
+            FALLBACK.warning(message);
+            return;
+        }
         Notification.warn(instance.sender, "&e W | " + message);
     }
 
     public static void error(String message) {
+        if (instance == null) {
+            FALLBACK.severe(message);
+            return;
+        }
         Notification.error(instance.sender, "&c E | " + message);
     }
 
     public static void debug(String message) {
+        if (instance == null) return;
         if (!instance.debug) return;
         Notification.info(instance.sender, "&9 D | " + message);
     }

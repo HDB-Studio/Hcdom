@@ -1,5 +1,6 @@
 package cn.lunadeer.dominion.storage;
 
+import java.util.Map;
 import java.util.Set;
 import java.util.regex.Pattern;
 
@@ -76,6 +77,7 @@ public final class DatabaseSchema {
     public static final String CUL_ENTITY_TYPE = "entity_type";
     public static final String CUL_TARGET_ID = "target_id";
     public static final String CUL_SERVER_ID = "server_id";
+    public static final String CUL_PRODUCER_SERVER_ID = "producer_server_id";
     public static final String CUL_ACTION = "action";
     public static final String CUL_CREATED_AT = "created_at";
 
@@ -92,9 +94,40 @@ public final class DatabaseSchema {
             TEMPLATE,
             SERVER_INFO,
             TP_CACHE,
+            ECONOMY_OPERATION,
             CACHE_UPDATE_LOG,
             CACHE_UPDATE_ACK
     );
+
+    /**
+     * Primary key column per persisted table, used by backup export ordering and import conflict
+     * handling. Transient cache-sync tables are intentionally absent.
+     */
+    public static final Map<String, String> PRIMARY_KEYS = Map.of(
+            PLAYER_NAME, PLAYER_UUID,
+            DOMINION, DOM_ID,
+            MEMBER, MEMBER_ID,
+            GROUP, GROUP_ID,
+            TEMPLATE, TEMPLATE_ID,
+            SERVER_INFO, SERVER_ID,
+            TP_CACHE, TP_UUID,
+            ECONOMY_OPERATION, ECO_OPERATION_ID
+    );
+
+    /**
+     * Returns the primary key column of a persisted table.
+     *
+     * @param table the table name
+     * @return the key column
+     * @throws IllegalArgumentException when the table has no declared primary key
+     */
+    public static String primaryKey(String table) {
+        String key = PRIMARY_KEYS.get(table);
+        if (key == null) {
+            throw new IllegalArgumentException("No primary key declared for table: " + table);
+        }
+        return key;
+    }
 
     public static String identifier(String identifier) {
         if (identifier == null || !IDENTIFIER.matcher(identifier).matches()) {

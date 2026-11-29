@@ -13,24 +13,29 @@ import static cn.lunadeer.dominion.storage.DatabaseSchema.*;
 public class UpdateLogRepository extends RepositorySupport {
 
     /**
-     * Insert a new cache update log and immediately self-consume it.
+     * Insert a new cache update log and acknowledge it for the producing server.
      *
-     * @param entityType dominion, member, or group
-     * @param targetId   the ID of the entity that changed
-     * @param serverId   the server that produced this change
-     * @param action     UPSERT or DELETE
+     * @param entityType       dominion, member, or group
+     * @param targetId         the ID of the entity that changed
+     * @param entityServerId   the server that owns the entity
+     * @param producerServerId the server that produced this change
+     * @param action           UPSERT or DELETE
      */
-    public static void insertLog(String entityType, int targetId, int serverId, String action) throws SQLException {
+    public static void insertLog(String entityType, int targetId, int entityServerId,
+                                 int producerServerId, String action) throws SQLException {
         sql((session, mapper) -> {
             Map<String, Object> values = new LinkedHashMap<>();
             values.put(CUL_ENTITY_TYPE, entityType);
             values.put(CUL_TARGET_ID, targetId);
-            values.put(CUL_SERVER_ID, serverId);
+            values.put(CUL_SERVER_ID, entityServerId);
+            values.put(CUL_PRODUCER_SERVER_ID, producerServerId);
             values.put(CUL_ACTION, action);
             mapper.insert(identifier(CACHE_UPDATE_LOG), values);
             Integer logId = toInteger(values.get(CUL_ID));
             if (logId != null) {
-                insertAckInternal(mapper, logId, serverId);
+                // Only the producer has already applied the change; the owning server (when it
+                // is a different one) must still consume the log to refresh its own cache.
+                insertAckInternal(mapper, logId, producerServerId);
             }
             return null;
         });

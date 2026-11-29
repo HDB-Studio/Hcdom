@@ -191,6 +191,8 @@ public class CommandManager implements TabExecutor, Listener {
             args.get(i - 1).setValue(strings[i]);
             suggestionPreArg[i - 1] = strings[i];
         }
+        // Append the token being completed last so suggestions can filter it by prefix.
+        suggestionPreArg[strings.length - 2] = strings[strings.length - 1];
         return args.get(strings.length - 2).getSuggestion().get(commandSender, suggestionPreArg);
     }
 

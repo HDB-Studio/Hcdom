@@ -93,7 +93,10 @@ public class DominionDOO implements DominionDTO {
         if (inserted == null) {
             throw new SQLException("Failed to insert dominion.");
         }
-        CacheManager.instance.getCache().getDominionCache().load(inserted.getId());
+        var targetCache = CacheManager.instance.getCache(inserted.entityServerId());
+        if (targetCache != null) {
+            targetCache.getDominionCache().load(inserted.getId());
+        }
         if (CacheSyncManager.instance != null) {
             CacheSyncManager.instance.notifyDominion(inserted.getId(), inserted.entityServerId());
         }
@@ -115,7 +118,10 @@ public class DominionDOO implements DominionDTO {
         if (removed <= 0) {
             return 0;
         }
-        CacheManager.instance.getCache().getDominionCache().delete(dominion);
+        var targetCache = CacheManager.instance.getCache(entityServerId);
+        if (targetCache != null) {
+            targetCache.getDominionCache().delete(dominion);
+        }
         if (CacheSyncManager.instance != null) {
             CacheSyncManager.instance.notifyDominionDelete(dominion, entityServerId);
         }
@@ -224,7 +230,10 @@ public class DominionDOO implements DominionDTO {
         // Persist before mutating: a failed write must leave the cached snapshot unchanged.
         DominionRepository.updateOwner(id, owner);
         this.owner = owner;
-        CacheManager.instance.getCache().getDominionCache().load(getId());
+        var targetCache = CacheManager.instance.getCache(entityServerId());
+        if (targetCache != null) {
+            targetCache.getDominionCache().load(getId());
+        }
         if (CacheSyncManager.instance != null) {
             CacheSyncManager.instance.notifyDominion(getId(), entityServerId());
         }
@@ -247,7 +256,10 @@ public class DominionDOO implements DominionDTO {
         // Persist before mutating: a failed write must leave the cached snapshot unchanged.
         DominionRepository.updateName(id, name);
         this.name = name;
-        CacheManager.instance.getCache().getDominionCache().dominionNameUpdate(oldName, name, getId());
+        var targetCache = CacheManager.instance.getCache(entityServerId());
+        if (targetCache != null) {
+            targetCache.getDominionCache().dominionNameUpdate(oldName, name, getId());
+        }
         if (CacheSyncManager.instance != null) {
             CacheSyncManager.instance.notifyDominion(getId(), entityServerId());
         }
@@ -280,7 +292,10 @@ public class DominionDOO implements DominionDTO {
         DominionRepository.updateCuboid(id, updated.x1(), updated.y1(), updated.z1(),
                 updated.x2(), updated.y2(), updated.z2());
         this.cuboid = updated;
-        CacheManager.instance.getCache().getDominionCache().load(getId());
+        var targetCache = CacheManager.instance.getCache(entityServerId());
+        if (targetCache != null) {
+            targetCache.getDominionCache().load(getId());
+        }
         if (CacheSyncManager.instance != null) {
             CacheSyncManager.instance.notifyDominion(getId(), entityServerId());
         }

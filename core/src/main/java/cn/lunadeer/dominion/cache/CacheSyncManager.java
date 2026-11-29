@@ -87,7 +87,7 @@ public class CacheSyncManager {
     private void flushNotification(PendingNotification notification) {
         try {
             UpdateLogRepository.insertLog(notification.entityType(), notification.targetId(),
-                    notification.entityServerId(), notification.action());
+                    notification.entityServerId(), myServerId, notification.action());
             pendingNotifications.remove(notification);
         } catch (Exception e) {
             XLogger.error("Failed to write cache update log: type={0} id={1} action={2}; will retry",
@@ -171,7 +171,7 @@ public class CacheSyncManager {
         while ((notification = pendingNotifications.poll()) != null) {
             try {
                 UpdateLogRepository.insertLog(notification.entityType(), notification.targetId(),
-                        notification.entityServerId(), notification.action());
+                        notification.entityServerId(), myServerId, notification.action());
             } catch (Exception e) {
                 // Put it back and stop this cycle; the database is probably still unavailable.
                 pendingNotifications.add(notification);
@@ -181,7 +181,7 @@ public class CacheSyncManager {
         }
     }
 
-    private void applyUpdate(ServerCache cache, String entityType, int targetId, String action) {
+    void applyUpdate(ServerCache cache, String entityType, int targetId, String action) {
         switch (entityType) {
             case "dominion" -> {
                 if ("DELETE".equals(action)) {

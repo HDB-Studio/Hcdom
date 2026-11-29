@@ -11,6 +11,7 @@ import cn.lunadeer.dominion.managers.DatabaseBackupManager;
 import cn.lunadeer.dominion.misc.DominionException;
 import cn.lunadeer.dominion.utils.McaRecord;
 import cn.lunadeer.dominion.utils.Notification;
+import cn.lunadeer.dominion.utils.XLogger;
 import cn.lunadeer.dominion.utils.command.Option;
 import cn.lunadeer.dominion.utils.command.SecondaryCommand;
 import cn.lunadeer.dominion.utils.configuration.ConfigurationPart;
@@ -19,6 +20,7 @@ import org.bukkit.World;
 import org.bukkit.command.CommandSender;
 
 import java.io.File;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.StandardOpenOption;
 import java.util.*;
@@ -133,6 +135,8 @@ public class AdministratorCommand {
         try {
             CacheManager.instance.getCache().getMcaWhitelistCache().clear();
             Scheduler.runTaskAsync(() -> {
+              boolean exported = false;
+              try {
                 Notification.info(sender, Language.administratorCommandText.exportingMcaList);
                 Map<String, List<String>> mca_cords = new HashMap<>();
                 List<DominionDTO> doms = CacheManager.instance.getAllDominions();
@@ -176,15 +180,28 @@ public class AdministratorCommand {
                         }
                         List<String> cords = mca_cords.get(world);
                         for (String cord : cords) {
-                            Files.write(file.toPath(), (cord + "\n").getBytes(), StandardOpenOption.APPEND);
+                            Files.write(file.toPath(), (cord + "\n").getBytes(StandardCharsets.UTF_8),
+                                    StandardOpenOption.APPEND);
                         }
                     } catch (Exception e) {
                         Notification.error(sender, Language.administratorCommandText.exportMCAListFailed, world, e.getMessage());
                     }
                 }
                 Notification.info(sender, Language.administratorCommandText.exportedMCAList, folder.getAbsolutePath());
+                exported = true;
+              } catch (Exception e) {
+                Notification.error(sender, e.getMessage() == null ? e.toString() : e.getMessage());
+                XLogger.error(e);
+              } finally {
+                // Fire only once the whitelist cache is complete; the previous fixed 10s delay
+                // could expose a partial snapshot on slow servers. A failed export must not
+                // trigger the event, otherwise consumers act on an incomplete list.
+                if (exported) {
+                  Scheduler.runTask(() -> new ExportMcaListEvent(
+                          CacheManager.instance.getCache().getMcaWhitelistCache()).call());
+                }
+              }
             });
-            Scheduler.runTaskLater(() -> new ExportMcaListEvent(CacheManager.instance.getCache().getMcaWhitelistCache()).call(), 10 * 20L);
         } catch (Exception e) {
             Notification.error(sender, e.getMessage());
         }

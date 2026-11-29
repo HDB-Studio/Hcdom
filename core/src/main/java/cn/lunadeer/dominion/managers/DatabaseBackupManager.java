@@ -16,12 +16,14 @@ import org.bukkit.configuration.file.YamlConfiguration;
 
 import java.io.File;
 import java.io.IOException;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.StandardOpenOption;
 import java.sql.*;
 import java.util.*;
 
 import static cn.lunadeer.dominion.storage.DatabaseSchema.identifier;
+import static cn.lunadeer.dominion.storage.DatabaseSchema.primaryKey;
 import static cn.lunadeer.dominion.storage.DatabaseSchema.table;
 
 public class DatabaseBackupManager {
@@ -39,9 +41,17 @@ public class DatabaseBackupManager {
         public String importDatabaseSuccess = "Import database successfully.";
     }
 
-    private static final File export_path = new File(Dominion.instance.getDataFolder(), "backup");
+    /** Resolved on demand so class initialisation never touches the plugin instance. */
+    private static File export_path() {
+        return new File(Dominion.instance.getDataFolder(), "backup");
+    }
     private static final List<String> REQUIRED_IMPORT_TABLES = List.of("player_name", "privilege_template", "dominion", "dominion_group", "dominion_member");
-    private static final List<String> EXPORT_TABLES = List.of(
+    /**
+     * Persisted tables included in a backup. The transient cache-sync tables
+     * ({@code cache_update_log}/{@code cache_update_ack}) are excluded because they hold only
+     * in-flight updates; restoring them would replay stale changes.
+     */
+    static final List<String> EXPORT_TABLES = List.of(
             "player_name",
             "privilege_template",
             "dominion",
@@ -54,78 +64,96 @@ public class DatabaseBackupManager {
 
     public static void exportTables(CommandSender sender) {
         Scheduler.runTaskAsync(() -> {
-            Notification.info(sender, Language.databaseManagerText.exportingDatabaseTables);
-            if (!export_path.exists()) {
-                boolean re = export_path.mkdirs();
-            }
-            try {
-                for (String table : EXPORT_TABLES) {
-                    exportCsv(table, new File(export_path, table + ".csv"), defaultOrderKey(table));
-                }
-            } catch (Exception e) {
-                Notification.error(sender, Language.databaseManagerText.exportTableFail, e.getMessage());
+            DatabaseManager manager = DatabaseManager.instance;
+            if (manager == null || !manager.beginOperation()) {
+                Notification.error(sender, Language.databaseManagerText.exportTableFail, "database is shutting down");
                 return;
             }
             try {
-                Map<String, String> world_uid_map = Dominion.instance.getServer().getWorlds().stream().collect(HashMap::new, (m, w) -> m.put(w.getName(), w.getUID().toString()), HashMap::putAll);
-                YamlConfiguration world_uid = new YamlConfiguration();
-                for (Map.Entry<String, String> entry : world_uid_map.entrySet()) {
-                    world_uid.set(entry.getKey(), entry.getValue());
+                Notification.info(sender, Language.databaseManagerText.exportingDatabaseTables);
+                if (!export_path().exists()) {
+                    boolean re = export_path().mkdirs();
                 }
-                world_uid.save(new File(export_path, "world_uid_mapping.yml"));
-            } catch (Exception e) {
-                Notification.error(sender, Language.databaseManagerText.exportWorldMappingFail, e.getMessage());
-                return;
+                try {
+                    for (String table : EXPORT_TABLES) {
+                        exportCsv(table, new File(export_path(), table + ".csv"), primaryKey(table));
+                    }
+                } catch (Exception e) {
+                    Notification.error(sender, Language.databaseManagerText.exportTableFail, e.getMessage());
+                    return;
+                }
+                try {
+                    Map<String, String> world_uid_map = Dominion.instance.getServer().getWorlds().stream().collect(HashMap::new, (m, w) -> m.put(w.getName(), w.getUID().toString()), HashMap::putAll);
+                    YamlConfiguration world_uid = new YamlConfiguration();
+                    for (Map.Entry<String, String> entry : world_uid_map.entrySet()) {
+                        world_uid.set(entry.getKey(), entry.getValue());
+                    }
+                    world_uid.save(new File(export_path(), "world_uid_mapping.yml"));
+                } catch (Exception e) {
+                    Notification.error(sender, Language.databaseManagerText.exportWorldMappingFail, e.getMessage());
+                    return;
+                }
+                Notification.info(sender, Language.databaseManagerText.exportDatabaseSuccess, export_path().getAbsolutePath());
+            } finally {
+                manager.endOperation();
             }
-            Notification.info(sender, Language.databaseManagerText.exportDatabaseSuccess, export_path.getAbsolutePath());
         });
     }
 
     public static void importTables(CommandSender sender) {
         Scheduler.runTaskAsync(() -> {
-            if (!export_path.exists()) {
-                Notification.error(sender, Language.databaseManagerText.fileNotFound, export_path.getAbsolutePath());
+            DatabaseManager manager = DatabaseManager.instance;
+            if (manager == null || !manager.beginOperation()) {
+                Notification.error(sender, Language.databaseManagerText.importDatabaseFail, "database is shutting down");
                 return;
-            }
-            Notification.info(sender, Language.databaseManagerText.importingDatabase);
-            Map<String, String> world_uid_map = Dominion.instance.getServer().getWorlds().stream().collect(HashMap::new, (m, w) -> m.put(w.getName(), w.getUID().toString()), HashMap::putAll);
-            for (String table : REQUIRED_IMPORT_TABLES) {
-                if (!new File(export_path, table + ".csv").exists()) {
-                    Notification.error(sender, Language.databaseManagerText.fileCorrupted);
-                    return;
-                }
             }
             try {
-                for (String table : EXPORT_TABLES) {
-                    File csv = new File(export_path, table + ".csv");
-                    if (csv.exists()) {
-                        importCsv(table, csv);
+                if (!export_path().exists()) {
+                    Notification.error(sender, Language.databaseManagerText.fileNotFound, export_path().getAbsolutePath());
+                    return;
+                }
+                Notification.info(sender, Language.databaseManagerText.importingDatabase);
+                Map<String, String> world_uid_map = Dominion.instance.getServer().getWorlds().stream().collect(HashMap::new, (m, w) -> m.put(w.getName(), w.getUID().toString()), HashMap::putAll);
+                for (String table : REQUIRED_IMPORT_TABLES) {
+                    if (!new File(export_path(), table + ".csv").exists()) {
+                        Notification.error(sender, Language.databaseManagerText.fileCorrupted);
+                        return;
                     }
                 }
-
-                File world_uid_mapping = new File(export_path, "world_uid_mapping.yml");
-                if (world_uid_mapping.exists()) {
-                    YamlConfiguration world_uid = YamlConfiguration.loadConfiguration(world_uid_mapping);
-                    for (String key : world_uid.getKeys(false)) {
-                        if (world_uid_map.containsKey(key)) {
-                            String old_uid = world_uid.getString(key);
-                            World newWorld = Dominion.instance.getServer().getWorld(key);
-                            if (newWorld == null || old_uid == null) {
-                                Notification.warn(sender, Language.databaseManagerText.convertWorldFailed, key, old_uid);
-                                continue;
-                            }
-                            String new_uid = newWorld.getUID().toString();
-                            updateDominionWorldUid(old_uid, new_uid);
+                try {
+                    for (String table : EXPORT_TABLES) {
+                        File csv = new File(export_path(), table + ".csv");
+                        if (csv.exists()) {
+                            importCsv(table, csv);
                         }
                     }
+
+                    File world_uid_mapping = new File(export_path(), "world_uid_mapping.yml");
+                    if (world_uid_mapping.exists()) {
+                        YamlConfiguration world_uid = YamlConfiguration.loadConfiguration(world_uid_mapping);
+                        for (String key : world_uid.getKeys(false)) {
+                            if (world_uid_map.containsKey(key)) {
+                                String old_uid = world_uid.getString(key);
+                                World newWorld = Dominion.instance.getServer().getWorld(key);
+                                if (newWorld == null || old_uid == null) {
+                                    Notification.warn(sender, Language.databaseManagerText.convertWorldFailed, key, old_uid);
+                                    continue;
+                                }
+                                String new_uid = newWorld.getUID().toString();
+                                updateDominionWorldUid(old_uid, new_uid);
+                            }
+                        }
+                    }
+                } catch (Exception e) {
+                    Notification.error(sender, Language.databaseManagerText.importDatabaseFail, e.getMessage());
+                    XLogger.error(e);
+                    return;
                 }
-            } catch (Exception e) {
-                Notification.error(sender, Language.databaseManagerText.importDatabaseFail, e.getMessage());
-                XLogger.error(e);
-                return;
+                Notification.info(sender, Language.databaseManagerText.importDatabaseSuccess);
+                CacheManager.instance.reloadCache();
+            } finally {
+                manager.endOperation();
             }
-            Notification.info(sender, Language.databaseManagerText.importDatabaseSuccess);
-            CacheManager.instance.reloadCache();
         });
     }
 
@@ -148,7 +176,8 @@ public class DatabaseBackupManager {
                 for (int i = 1; i <= columnCount; i++) {
                     Object raw = rs.getObject(i);
                     String value = raw == null ? "" : raw.toString();
-                    if (value.contains(",") || value.contains("\"")) {
+                    if (value.contains(",") || value.contains("\"")
+                            || value.contains("\n") || value.contains("\r")) {
                         value = "\"" + value.replace("\"", "\"\"") + "\"";
                     }
                     builder.append(value).append(",");
@@ -156,29 +185,31 @@ public class DatabaseBackupManager {
                 builder.deleteCharAt(builder.length() - 1).append("\n");
             }
         }
-        Files.write(file.toPath(), builder.toString().getBytes(), StandardOpenOption.CREATE, StandardOpenOption.TRUNCATE_EXISTING);
+        Files.write(file.toPath(), builder.toString().getBytes(StandardCharsets.UTF_8),
+                StandardOpenOption.CREATE, StandardOpenOption.TRUNCATE_EXISTING);
     }
 
     private static void importCsv(String tableName, File file) throws IOException, SQLException {
         XLogger.warn("Importing " + tableName + " from " + file.getAbsolutePath());
-        String content = Files.readString(file.toPath());
-        String[] lines = content.split("\n");
-        if (lines.length < 2) {
+        String content = Files.readString(file.toPath(), StandardCharsets.UTF_8);
+        List<List<String>> records = parseCsv(content);
+        if (records.size() < 2) {
             return;
         }
-        String[] columns = splitCsvLine(lines[0]).toArray(new String[0]);
-        String[] types = splitCsvLine(lines[1]).toArray(new String[0]);
+        List<String> columns = records.get(0);
+        List<String> types = records.get(1);
         Set<String> existingColumns = tableColumns(tableName);
-        for (int i = 2; i < lines.length; i++) {
-            if (lines[i].isBlank()) continue;
-            List<String> values = splitCsvLine(lines[i]);
+        for (int i = 2; i < records.size(); i++) {
+            List<String> values = records.get(i);
+            if (values.isEmpty() || (values.size() == 1 && values.get(0).isBlank())) continue;
             Map<String, Object> row = new LinkedHashMap<>();
-            for (int j = 0; j < columns.length && j < values.size(); j++) {
-                row.put(columns[j].trim(), parseValue(types[j].trim(), values.get(j).trim()));
+            for (int j = 0; j < columns.size() && j < values.size(); j++) {
+                // Keep string values verbatim: trimming them would silently alter user data.
+                row.put(columns.get(j).trim(), parseValue(types.get(j).trim(), values.get(j)));
             }
             importRow(tableName, row, existingColumns);
-            if ((i - 2) % 100 == 1 || i == lines.length - 1) {
-                XLogger.warn("Importing " + tableName + " " + (i - 2) + "/" + (lines.length - 2));
+            if ((i - 2) % 100 == 1 || i == records.size() - 1) {
+                XLogger.warn("Importing " + tableName + " " + (i - 2) + "/" + (records.size() - 2));
             }
         }
     }
@@ -206,7 +237,7 @@ public class DatabaseBackupManager {
     }
 
     private static void insertIgnore(String tableName, Map<String, Object> values) throws SQLException {
-        String sql = insertIgnoreSql(tableName, values.keySet(), defaultOrderKey(tableName), DatabaseManager.instance.getType());
+        String sql = insertIgnoreSql(tableName, values.keySet(), primaryKey(tableName), DatabaseManager.instance.getType());
         try (Connection connection = DatabaseManager.instance.getConnection();
              PreparedStatement statement = connection.prepareStatement(sql)) {
             int index = 1;
@@ -217,7 +248,7 @@ public class DatabaseBackupManager {
         }
     }
 
-    private static String insertIgnoreSql(String tableName, Collection<String> columns, String conflictColumn, DatabaseType type) {
+    static String insertIgnoreSql(String tableName, Collection<String> columns, String conflictColumn, DatabaseType type) {
         StringJoiner columnList = new StringJoiner(", ");
         StringJoiner placeholders = new StringJoiner(", ");
         for (String column : columns) {
@@ -258,7 +289,50 @@ public class DatabaseBackupManager {
         return columns;
     }
 
-    private static List<String> splitCsvLine(String line) {
+    /**
+     * Parses CSV content into records. Quoted fields may contain commas, quotes and newlines,
+     * which the previous "split by newline" implementation could not represent.
+     */
+    static List<List<String>> parseCsv(String content) {
+        List<List<String>> records = new ArrayList<>();
+        List<String> record = new ArrayList<>();
+        StringBuilder field = new StringBuilder();
+        boolean inQuotes = false;
+        for (int i = 0; i < content.length(); i++) {
+            char c = content.charAt(i);
+            if (inQuotes) {
+                if (c == '"') {
+                    if (i + 1 < content.length() && content.charAt(i + 1) == '"') {
+                        field.append('"');
+                        i++;
+                    } else {
+                        inQuotes = false;
+                    }
+                } else {
+                    field.append(c);
+                }
+            } else if (c == '"') {
+                inQuotes = true;
+            } else if (c == ',') {
+                record.add(field.toString());
+                field.setLength(0);
+            } else if (c == '\n') {
+                record.add(field.toString());
+                field.setLength(0);
+                records.add(record);
+                record = new ArrayList<>();
+            } else if (c != '\r') {
+                field.append(c);
+            }
+        }
+        if (field.length() > 0 || !record.isEmpty()) {
+            record.add(field.toString());
+            records.add(record);
+        }
+        return records;
+    }
+
+    static List<String> splitCsvLine(String line) {
         List<String> values = new ArrayList<>();
         StringBuilder current = new StringBuilder();
         boolean inQuotes = false;
@@ -284,12 +358,13 @@ public class DatabaseBackupManager {
 
     private static Object parseValue(String type, String value) {
         if (value.isEmpty()) return null;
+        String trimmed = value.trim();
         return switch (type) {
-            case "BOOLEAN" -> Boolean.parseBoolean(value) || "1".equals(value);
-            case "INTEGER" -> Integer.parseInt(value);
-            case "LONG" -> Long.parseLong(value);
-            case "FLOAT" -> Float.parseFloat(value);
-            case "TIMESTAMP" -> Timestamp.valueOf(value);
+            case "BOOLEAN" -> Boolean.parseBoolean(trimmed) || "1".equals(trimmed);
+            case "INTEGER" -> Integer.parseInt(trimmed);
+            case "LONG" -> Long.parseLong(trimmed);
+            case "FLOAT" -> Float.parseFloat(trimmed);
+            case "TIMESTAMP" -> Timestamp.valueOf(trimmed);
             default -> value;
         };
     }
@@ -302,13 +377,6 @@ public class DatabaseBackupManager {
             case Types.FLOAT, Types.REAL, Types.DOUBLE, Types.DECIMAL, Types.NUMERIC -> "FLOAT";
             case Types.TIMESTAMP, Types.TIMESTAMP_WITH_TIMEZONE, Types.DATE, Types.TIME -> "TIMESTAMP";
             default -> "STRING";
-        };
-    }
-
-    private static String defaultOrderKey(String table) {
-        return switch (table) {
-            case "tp_cache" -> "uuid";
-            default -> "id";
         };
     }
 }

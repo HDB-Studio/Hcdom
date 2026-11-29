@@ -200,6 +200,37 @@ class TeleportManagerTest {
     }
 
     @Test
+    void disabledTeleportSwitchIsTreatedAsAllowed() {
+        Player player = mock(Player.class);
+        DominionDTO dominion = mock(DominionDTO.class);
+        when(dominion.getServerId()).thenReturn(1);
+        CacheManager manager = mock(CacheManager.class);
+        CacheManager previousInstance = CacheManager.instance;
+        CacheManager.instance = manager;
+        int previousServerId = Configuration.multiServer.serverId;
+        Configuration.multiServer.serverId = 1;
+        boolean previousEnable = Flags.TELEPORT.getEnable();
+        Flags.TELEPORT.setEnable(false);
+        Limitation limitation = new Limitation();
+        limitation.teleportation.enable = true;
+
+        try (MockedStatic<Configuration> configuration = mockStatic(Configuration.class);
+             MockedStatic<Others> others = mockStatic(Others.class)) {
+            when(manager.getDominion(7)).thenReturn(dominion);
+            configuration.when(() -> Configuration.getPlayerLimitation(player)).thenReturn(limitation);
+            others.when(() -> Others.checkPrivilegeFlag(eq(dominion), eq(Flags.TELEPORT), eq(player), isNull()))
+                    .thenReturn(true);
+
+            assertSame(dominion, TeleportManager.revalidate(player, 7),
+                    "a hidden switch must not hard-reject teleportation");
+        } finally {
+            Flags.TELEPORT.setEnable(previousEnable);
+            CacheManager.instance = previousInstance;
+            Configuration.multiServer.serverId = previousServerId;
+        }
+    }
+
+    @Test
     void crossServerRequestsExpireInsteadOfFiringOnALaterLogin() {
         long now = 1_000_000_000L;
 

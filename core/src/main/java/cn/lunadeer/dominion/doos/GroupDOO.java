@@ -11,8 +11,10 @@ import cn.lunadeer.dominion.configuration.Configuration;
 import cn.lunadeer.dominion.flags.FlagValues;
 import cn.lunadeer.dominion.storage.repository.GroupRepository;
 import cn.lunadeer.dominion.utils.ColorParser;
+import cn.lunadeer.dominion.utils.XLogger;
 import net.kyori.adventure.text.Component;
 import org.jetbrains.annotations.NotNull;
+import org.jetbrains.annotations.Nullable;
 
 import java.sql.SQLException;
 import java.util.*;
@@ -45,13 +47,30 @@ public class GroupDOO implements GroupDTO {
      * cache invalidations to the right server cache.
      */
     private int entityServerId() {
-        return resolveServerId(dom_id);
+        Integer resolved = resolveServerId(dom_id);
+        return resolved == null ? Configuration.multiServer.serverId : resolved;
     }
 
-    private static int resolveServerId(Integer domId) {
+    /**
+     * Returns the server that owns the dominion, or {@code null} when the dominion is not
+     * cached. Callers must not fall back to the current server for cross-server logs: a log
+     * written against the wrong owner would make another server refresh the wrong cache.
+     */
+    private static @Nullable Integer resolveServerId(Integer domId) {
         DominionDTO dominion = CacheManager.instance == null ? null : CacheManager.instance.getDominion(domId);
-        Integer id = dominion == null ? null : dominion.getServerId();
-        return id == null ? Configuration.multiServer.serverId : id;
+        return dominion == null ? null : dominion.getServerId();
+    }
+
+    /** Notifies other servers, skipping the write when the owning server is unknown. */
+    private void notifyChange(int groupId) {
+        if (CacheSyncManager.instance == null) return;
+        Integer serverId = resolveServerId(dom_id);
+        if (serverId == null) {
+            XLogger.warn("Skipped cache notification for group {0}: dominion {1} is not cached.",
+                    groupId, dom_id);
+            return;
+        }
+        CacheSyncManager.instance.notifyGroup(groupId, serverId);
     }
 
     @Override
@@ -91,9 +110,7 @@ public class GroupDOO implements GroupDTO {
         GroupRepository.updateName(id, plain, name);
         this.name_color = name;
         this.name_raw = plain;
-        if (CacheSyncManager.instance != null) {
-            CacheSyncManager.instance.notifyGroup(getId(), entityServerId());
-        }
+        notifyChange(getId());
         return this;
     }
 
@@ -103,9 +120,7 @@ public class GroupDOO implements GroupDTO {
         FlagValues.assertWritable(flag);
         GroupRepository.updateFlag(id, flag, value);
         flags.set(flag, value);
-        if (CacheSyncManager.instance != null) {
-            CacheSyncManager.instance.notifyGroup(getId(), entityServerId());
-        }
+        notifyChange(getId());
         return this;
     }
 
@@ -129,28 +144,34 @@ public class GroupDOO implements GroupDTO {
         if (inserted == null) {
             throw new SQLException("Failed to insert dominion.");
         }
-        CacheManager.instance.getCache().getGroupCache().load(inserted.getId());
-        if (CacheSyncManager.instance != null) {
-            CacheSyncManager.instance.notifyGroup(inserted.getId(), inserted.entityServerId());
+        var targetCache = CacheManager.instance.getCache(inserted.entityServerId());
+        if (targetCache != null) {
+            targetCache.getGroupCache().load(inserted.getId());
         }
+        inserted.notifyChange(inserted.getId());
         return inserted;
     }
 
     public static void deleteById(Integer id) throws SQLException {
         // Capture the owning server before the row disappears.
         GroupRepository.GroupRow existing = GroupRepository.select(id);
-        int entityServerId = existing == null
-                ? Configuration.multiServer.serverId : resolveServerId(existing.domID());
+        Integer ownerId = existing == null ? null : resolveServerId(existing.domID());
+        int entityServerId = ownerId == null ? Configuration.multiServer.serverId : ownerId;
         GroupRepository.deleteById(id);
-        CacheManager.instance.getCache().getGroupCache().delete(id);
-        if (CacheSyncManager.instance != null) {
-            CacheSyncManager.instance.notifyGroupDelete(id, entityServerId);
+        var targetCache = CacheManager.instance.getCache(entityServerId);
+        if (targetCache != null) {
+            targetCache.getGroupCache().delete(id);
+        }
+        if (CacheSyncManager.instance != null && ownerId != null) {
+            CacheSyncManager.instance.notifyGroupDelete(id, ownerId);
         }
         List<MemberDOO> players = MemberDOO.selectByGroupId(id);
         for (MemberDOO player : players) {
             player.setGroupId(-1);
         }
-        CacheManager.instance.getCache().getMemberCache().load();
+        if (targetCache != null) {
+            targetCache.getMemberCache().load();
+        }
     }
 
     public static List<GroupDOO> select() throws SQLException {

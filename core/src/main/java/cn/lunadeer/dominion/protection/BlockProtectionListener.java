@@ -30,6 +30,7 @@ import org.bukkit.event.block.BlockPistonExtendEvent;
 import org.bukkit.event.block.BlockPistonRetractEvent;
 import org.bukkit.event.block.BlockPlaceEvent;
 import org.bukkit.event.block.BlockSpreadEvent;
+import org.bukkit.event.block.EntityBlockFormEvent;
 import org.bukkit.event.block.LeavesDecayEvent;
 import org.bukkit.event.entity.EntityChangeBlockEvent;
 import org.bukkit.event.inventory.InventoryMoveItemEvent;
@@ -40,6 +41,10 @@ import org.bukkit.inventory.Inventory;
 import org.bukkit.inventory.InventoryHolder;
 import org.bukkit.plugin.java.JavaPlugin;
 import org.jetbrains.annotations.Nullable;
+
+import java.util.List;
+import java.util.Objects;
+import java.util.Set;
 
 /**
  * Protects blocks from being broken, placed, replaced by liquids, burned, spread to,
@@ -69,8 +74,9 @@ public class BlockProtectionListener implements Listener {
 
     @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
     public void onBucketFill(PlayerBucketFillEvent event) {
-        Block target = event.getBlockClicked().getRelative(event.getBlockFace());
-        ProtectionSupport.denyPlayer(event.getPlayer(), target.getLocation(), Flags.BREAK_LIQUID, event);
+        // The filled block is the clicked liquid itself; getRelative(face) would check the
+        // neighbouring block and could let a protected liquid be collected.
+        ProtectionSupport.denyPlayer(event.getPlayer(), event.getBlock().getLocation(), Flags.BREAK_LIQUID, event);
     }
 
     @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
@@ -111,12 +117,26 @@ public class BlockProtectionListener implements Listener {
 
     @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
     public void onForm(BlockFormEvent event) {
-        Material type = event.getNewState().getType();
-        if (type == Material.ICE || type == Material.FROSTED_ICE) {
-            ProtectionSupport.denyEnvironment(event.getBlock().getLocation(), Flags.ICE_FORM, event);
-        } else if (type == Material.SNOW) {
-            ProtectionSupport.denyEnvironment(event.getBlock().getLocation(), Flags.SNOW_ACCUMULATION, event);
+        EnvFlag flag = formFlag(event.getNewState().getType(), event instanceof EntityBlockFormEvent);
+        if (flag == null) return;
+        ProtectionSupport.denyEnvironment(event.getBlock().getLocation(), flag, event);
+    }
+
+    /**
+     * Frost walker forms {@code FROSTED_ICE} through an entity, while natural freezing forms
+     * plain {@code ICE}; the two now have independent switches.
+     */
+    static @Nullable EnvFlag formFlag(Material newType, boolean entityFormed) {
+        if (newType == Material.FROSTED_ICE) {
+            return entityFormed ? Flags.ICE_FORM_FROST_WALKER : Flags.ICE_FORM_NATURAL;
         }
+        if (newType == Material.ICE) {
+            return Flags.ICE_FORM_NATURAL;
+        }
+        if (newType == Material.SNOW) {
+            return Flags.SNOW_ACCUMULATION;
+        }
+        return null;
     }
 
     @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
@@ -127,11 +147,30 @@ public class BlockProtectionListener implements Listener {
     @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
     public void onLiquidFlow(BlockFromToEvent event) {
         Material type = event.getBlock().getType();
+        EnvFlag flag;
         if (type == Material.WATER || type == Material.BUBBLE_COLUMN) {
-            ProtectionSupport.denyEnvironment(event.getToBlock().getLocation(), Flags.FLOW_IN_WATER, event);
+            flag = Flags.FLOW_IN_WATER;
         } else if (type == Material.LAVA) {
-            ProtectionSupport.denyEnvironment(event.getToBlock().getLocation(), Flags.FLOW_IN_LAVA, event);
+            flag = Flags.FLOW_IN_LAVA;
+        } else {
+            return;
         }
+        // Only a flow that enters a dominion from outside (or from a different dominion) is
+        // an "external" flow; water moving inside its own dominion must stay allowed.
+        if (!crossesBoundary(event.getBlock(), event.getToBlock())) {
+            return;
+        }
+        ProtectionSupport.denyEnvironment(event.getToBlock().getLocation(), flag, event);
+    }
+
+    /** Returns whether {@code to} belongs to a dominion that {@code from} does not belong to. */
+    static boolean crossesBoundary(Block from, Block to) {
+        DominionDTO target = CacheManager.instance.getDominion(to.getLocation());
+        if (target == null) {
+            return false;
+        }
+        DominionDTO source = CacheManager.instance.getDominion(from.getLocation());
+        return source == null || !Objects.equals(source.getId(), target.getId());
     }
 
     /**
@@ -204,22 +243,44 @@ public class BlockProtectionListener implements Listener {
 
     @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
     public void onPistonExtend(BlockPistonExtendEvent event) {
-        for (Block block : event.getBlocks()) {
-            if (ProtectionSupport.denyEnvironment(block.getRelative(event.getDirection()).getLocation(),
-                    Flags.PISTON_OUTSIDE, event)) {
+        handlePistonMove(event, event.getBlocks(), event.getDirection());
+    }
+
+    @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
+    public void onPistonRetract(BlockPistonRetractEvent event) {
+        handlePistonMove(event, event.getBlocks(), event.getDirection());
+    }
+
+    private void handlePistonMove(org.bukkit.event.Cancellable event, List<Block> blocks,
+                                  org.bukkit.block.BlockFace direction) {
+        for (Block block : blocks) {
+            Block target = block.getRelative(direction);
+            // Moving into a dominion: the destination location decides.
+            if (crossesBoundary(block, target)
+                    && ProtectionSupport.denyEnvironment(target.getLocation(), Flags.PISTON_OUTSIDE, event)) {
+                return;
+            }
+            // Moving out of a dominion: the source location decides, because the target may be
+            // wilderness and would otherwise always be allowed.
+            if (crossesBoundary(target, block)
+                    && ProtectionSupport.denyEnvironment(block.getLocation(), Flags.PISTON_OUTSIDE, event)) {
                 return;
             }
         }
     }
 
-    @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
-    public void onPistonRetract(BlockPistonRetractEvent event) {
-        for (Block block : event.getBlocks()) {
-            if (ProtectionSupport.denyEnvironment(block.getRelative(event.getDirection()).getLocation(),
-                    Flags.PISTON_OUTSIDE, event)) {
-                return;
-            }
-        }
+    /** A piston move is protected when either its source or its destination crosses a border. */
+    static boolean pistonCrossesBoundary(Block source, Block target) {
+        return crossesBoundary(source, target) || crossesBoundary(target, source);
+    }
+
+    /** Block materials that count as crops for the mob crop-breaking switch. */
+    private static final Set<Material> CROP_FALLBACK = Set.of(
+            Material.WHEAT, Material.CARROTS, Material.POTATOES, Material.BEETROOTS, Material.NETHER_WART);
+
+    /** Returns whether the block is a crop; matched by material so no server registry is needed. */
+    static boolean isCrop(Material type) {
+        return CROP_FALLBACK.contains(type) || type.name().endsWith("_CROP");
     }
 
     /**
@@ -230,8 +291,9 @@ public class BlockProtectionListener implements Listener {
     public void onEntityChangeBlock(EntityChangeBlockEvent event) {
         Entity entity = event.getEntity();
         if (entity instanceof Enderman) {
-            EnvFlag flag = event.getTo().isAir() ? Flags.ENDER_MAN_PICKUP_BLOCK : Flags.ENDER_MAN_PLACE_BLOCK;
-            ProtectionSupport.denyEnvironment(event.getBlock().getLocation(), flag, event);
+            // Picking up and placing blocks share one switch.
+            ProtectionSupport.denyEnvironment(event.getBlock().getLocation(),
+                    Flags.ENDER_MAN_PICKUP_BLOCK, event);
         } else if (entity instanceof FallingBlock) {
             ProtectionSupport.denyEnvironment(event.getBlock().getLocation(), Flags.GRAVITY_BLOCK, event);
         } else if (entity instanceof Snowman) {
@@ -244,6 +306,27 @@ public class BlockProtectionListener implements Listener {
             ProtectionSupport.denyEnvironment(event.getBlock().getLocation(), Flags.WITHER_BREAK_BLOCK, event);
         } else if (entity instanceof EnderDragon) {
             ProtectionSupport.denyEnvironment(event.getBlock().getLocation(), Flags.DRAGON_BREAK_BLOCK, event);
+        } else {
+            EnvFlag creatureFlag = creatureBlockChangeFlag(entity.getType().name(), event.getBlock().getType());
+            if (creatureFlag != null) {
+                ProtectionSupport.denyEnvironment(event.getBlock().getLocation(), creatureFlag, event);
+            } else if (event.getBlock().getType() == Material.FARMLAND && event.getTo() == Material.DIRT) {
+                // Non-player trampling shares the trample switch with players.
+                ProtectionSupport.denyEnvironment(event.getBlock().getLocation(), Flags.MOB_TRAMPLE, event);
+            }
         }
+    }
+
+    /**
+     * Maps a creature changing a block to its switch.
+     * <p>
+     * Ravagers and silverfish keep their own switches; any other non-player creature breaking
+     * a crop uses {@code mob_break_crops}.
+     */
+    static @Nullable EnvFlag creatureBlockChangeFlag(String entityType, Material blockType) {
+        if ("PLAYER".equals(entityType)) return null;
+        if ("RAVAGER".equals(entityType)) return Flags.RAVAGER_BREAK_BLOCK;
+        if ("SILVERFISH".equals(entityType)) return Flags.SILVERFISH_INFEST_BLOCK;
+        return isCrop(blockType) ? Flags.MOB_BREAK_CROPS : null;
     }
 }

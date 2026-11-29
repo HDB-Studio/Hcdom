@@ -1,5 +1,6 @@
 package cn.lunadeer.dominion.configuration.permission;
 
+import cn.lunadeer.dominion.utils.XLogger;
 import org.bukkit.configuration.file.YamlConfiguration;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
@@ -49,7 +50,12 @@ public final class PermissionConfigLoader {
                 Files.copy(template, file.toPath());
             }
         }
-        PermissionSchema schema = parse(YamlConfiguration.loadConfiguration(file));
+        YamlConfiguration yaml = YamlConfiguration.loadConfiguration(file);
+        PermissionSchema schema = parse(yaml);
+        for (String path : PermissionConfigValidator.collectUnknownOptionFields(yaml)) {
+            XLogger.warn("{0}: {1} is not a recognized permission option field and is ignored",
+                    FILE_NAME, path);
+        }
         PermissionSourceIndex.update(file);
         return schema;
     }

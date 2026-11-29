@@ -25,12 +25,22 @@ import java.util.concurrent.atomic.AtomicLong;
  * snapshots in registration order; retrieve a new snapshot after registration.
  */
 public class Flags {
+
+        /**
+         * Native wind-charge item where the server provides it (1.20.5+). The lowest supported
+         * API (1.20.1) falls back to a fire charge so class loading never fails there.
+         */
+        private static Material windChargeMaterial() {
+                Material material = Material.matchMaterial("WIND_CHARGE");
+                return material == null ? Material.FIRE_CHARGE : material;
+        }
+
         // ================================== ENV(Environment)
 
         // animals
-        /** Controls natural or world-generated animal spawning. */
+        /** Controls natural, world-generated or spawner-driven animal spawning. */
         public static final EnvFlag ANIMAL_SPAWN = new EnvFlag("animal_spawn", "Animal Spawn",
-                        "Whether animals can spawn through natural or world-generated spawning (not breeding, spawners or spawn eggs).", true, true,
+                        "Whether animals can spawn naturally or from spawners (not breeding or spawn eggs).", true, true,
                         Material.COW_SPAWN_EGG, "minecraft:items/item/cow_spawn_egg");
         /** Controls animal breeding. */
         public static final EnvFlag ANIMAL_BREED = new EnvFlag("animal_breed", "Animal Breeding",
@@ -38,9 +48,9 @@ public class Flags {
         /** Controls animal movement inside a dominion. */
         public static final EnvFlag ANIMAL_MOVE = new EnvFlag("animal_move", "Animal Move",
                         "Whether animals can move in dominion.", true, true, Material.CHERRY_FENCE, "minecraft:blocks/block/cherry_planks");
-        /** Controls natural or world-generated villager spawning. */
+        /** Controls natural, world-generated or spawner-driven villager spawning. */
         public static final EnvFlag VILLAGER_SPAWN = new EnvFlag("villager_spawn", "Villager Spawn",
-                        "Whether villagers can spawn through natural or world-generated spawning (not breeding, spawners or spawn eggs).", true, true,
+                        "Whether villagers can spawn naturally or from spawners (not breeding or spawn eggs).", true, true,
                         Material.VILLAGER_SPAWN_EGG, "minecraft:items/item/villager_spawn_egg");
         /** Controls villager breeding. */
         public static final EnvFlag VILLAGER_BREED = new EnvFlag("villager_breed", "Villager Breeding",
@@ -50,9 +60,9 @@ public class Flags {
                         "Whether villagers can be created with spawn eggs.", true, true, Material.VILLAGER_SPAWN_EGG, "minecraft:items/item/villager_spawn_egg");
 
         // monster
-        /** Controls natural or world-generated monster spawning. */
+        /** Controls natural, world-generated or spawner-driven monster spawning. */
         public static final EnvFlag MONSTER_SPAWN = new EnvFlag("monster_spawn", "Monster Spawn",
-                        "Whether monsters can spawn through natural or world-generated spawning. Endermen, withers and the ender dragon use their own switches.", true, true, Material.ZOMBIE_SPAWN_EGG, "minecraft:items/item/zombie_spawn_egg");
+                        "Whether monsters can spawn naturally or from spawners. Endermen, withers and the ender dragon use their own switches.", true, true, Material.ZOMBIE_SPAWN_EGG, "minecraft:items/item/zombie_spawn_egg");
         /** Controls creation of monsters with spawn eggs. */
         public static final EnvFlag MONSTER_SPAWN_EGG = new EnvFlag("monster_spawn_egg", "Monster Spawn Egg",
                         "Whether monsters can be created with spawn eggs.", true, true, Material.ZOMBIE_SPAWN_EGG, "minecraft:items/item/zombie_spawn_egg");
@@ -64,7 +74,7 @@ public class Flags {
                         "Whether monster can do harm to player.", true, true, Material.SKELETON_SPAWN_EGG, "minecraft:items/item/skeleton_spawn_egg");
         /** Controls allays picking up dropped items. */
         public static final EnvFlag ALLAY_PICKUP_ITEM = new EnvFlag("allay_pickup_item", "Allay Pick Up Item",
-                        "Whether allays can pick up dropped items.", true, true, Material.ALLAY_SPAWN_EGG, "minecraft:items/item/allay_spawn_egg");
+                        "Whether allays can pick up dropped items.", false, true, Material.ALLAY_SPAWN_EGG, "minecraft:items/item/allay_spawn_egg");
         /** Controls snow golems leaving a snow trail on the ground. */
         public static final EnvFlag SNOW_GOLEM_LEAVE_TRAIL = new EnvFlag("snow_golem_leave_trail", "Snow Golem Leave Trail",
                         "Whether snow golems can leave a trail of snow on the ground.", true, true, Material.SNOWBALL, "minecraft:items/item/snowball");
@@ -76,12 +86,21 @@ public class Flags {
         @Deprecated
         public static final EnvFlag ENDER_MAN = new EnvFlag("ender_man", "Enderman Block Movement",
                         "Former combined permission for Endermen picking up or placing blocks.", false, true, Material.ENDERMAN_SPAWN_EGG, "minecraft:items/item/enderman_spawn_egg");
-        /** Controls Endermen picking up blocks. */
-        public static final EnvFlag ENDER_MAN_PICKUP_BLOCK = new EnvFlag("ender_man_pickup_block", "Enderman Pick Up Block",
-                        "Whether Endermen can pick up blocks.", false, true, Material.ENDERMAN_SPAWN_EGG, "minecraft:items/item/enderman_spawn_egg");
-        /** Controls Endermen placing blocks. */
-        public static final EnvFlag ENDER_MAN_PLACE_BLOCK = new EnvFlag("ender_man_place_block", "Enderman Place Block",
-                        "Whether Endermen can place blocks.", false, true, Material.ENDERMAN_SPAWN_EGG, "minecraft:items/item/enderman_spawn_egg");
+        /** Controls Endermen picking up or placing blocks (combined switch). */
+        public static final EnvFlag ENDER_MAN_PICKUP_BLOCK = new EnvFlag("ender_man_pickup_block", "Enderman Block Movement",
+                        "Whether Endermen can pick up or place blocks.", false, true, Material.ENDERMAN_SPAWN_EGG, "minecraft:items/item/enderman_spawn_egg");
+        /**
+         * Read-only compatibility alias; Endermen block movement is now a single switch.
+         *
+         * @deprecated runtime reads use {@link #ENDER_MAN_PICKUP_BLOCK}; configure that flag instead
+         */
+        @Deprecated
+        public static final EnvFlag ENDER_MAN_PLACE_BLOCK = new EnvFlag("ender_man_place_block", "Enderman Block Movement",
+                        "Former separate permission for Endermen placing blocks.", false, true, Material.ENDERMAN_SPAWN_EGG, "minecraft:items/item/enderman_spawn_egg");
+        /** Controls ghast fireball damage as a branch switch inside creature damage. */
+        public static final EnvFlag GHAST_DAMAGE = new EnvFlag("ghast_damage", "Ghast Damage",
+                        "Whether ghast fireballs can destroy blocks or damage entities and decorative entities.",
+                        false, true, Material.GHAST_TEAR, "minecraft:items/item/ghast_tear");
         /** Controls Enderman spawning independently of the generic monster spawn switch. */
         public static final EnvFlag ENDER_MAN_SPAWN = new EnvFlag("ender_man_spawn", "Enderman Spawn",
                         "Whether endermen can spawn. This switch is independent of monster spawning.", true, true, Material.ENDERMAN_SPAWN_EGG, "minecraft:items/item/enderman_spawn_egg");
@@ -95,20 +114,35 @@ public class Flags {
                         "Whether TNT explosions can destroy blocks.", false, true, Material.TNT, "minecraft:blocks/block/tnt_side");
         /** Controls TNT explosion damage to ordinary entities. */
         public static final EnvFlag TNT_DAMAGE_ENTITY = new EnvFlag("tnt_damage_entity", "TNT Entity Damage",
-                        "Whether TNT explosions can damage entities other than armor stands and hanging entities.", false, true, Material.TNT, "minecraft:blocks/block/tnt_side");
+                        "Whether TNT explosions can damage entities, including hanging entities and armor stands.", false, true, Material.TNT, "minecraft:blocks/block/tnt_side");
         /** Controls Wither spawning. */
         public static final EnvFlag WITHER_SPAWN = new EnvFlag("wither_spawn", "Wither Spawn",
                         "Whether withers can spawn. Independent of monster spawning.", false, true, Material.WITHER_SKELETON_SKULL, "minecraft:blocks/block/stone");
         /** Controls Ender Dragon spawning. */
         public static final EnvFlag DRAGON_SPAWN = new EnvFlag("dragon_spawn", "Ender Dragon Spawn",
                         "Whether the ender dragon can spawn. Independent of monster spawning.", true, true, Material.ENDER_DRAGON_SPAWN_EGG, "minecraft:items/item/ender_dragon_spawn_egg");
-        /** Controls every explosion caused by a Wither (spawn explosion and wither skulls). */
+        /** Master switch for every spawner in a dominion (normal monster and trial spawners). */
+        public static final EnvFlag SPAWNER_SPAWN = new EnvFlag("spawner_spawn", "Spawner Spawning",
+                        "Whether spawners can spawn creatures. When disabled, all spawner spawning stops; when enabled, the matching creature spawn switch still applies.",
+                        true, true, Material.SPAWNER, "minecraft:blocks/block/spawner");
+        /** Controls ominous item spawner entities (trial-spawner ominous rewards). */
+        public static final EnvFlag OMINOUS_SPAWN = new EnvFlag("ominous_spawn", "Ominous Item Spawn",
+                        "Whether ominous item spawners can spawn ominous items in this dominion.",
+                        true, true, Material.SCULK_SHRIEKER, "minecraft:blocks/block/sculk_shrieker");
+        /**
+         * Read-only compatibility alias; wither explosions are now covered by the single
+         * wither destruction switch.
+         *
+         * @deprecated runtime reads use {@link #WITHER_BREAK_BLOCK}; configure that flag instead
+         */
+        @Deprecated
         public static final EnvFlag WITHER_EXPLODE = new EnvFlag("wither_explode", "Wither Explosion",
-                        "Whether wither explosions can destroy blocks or damage entities and decorative entities.", false, true,
+                        "Former separate permission for wither explosions.", false, true,
                         Material.NETHER_STAR, "minecraft:items/item/nether_star");
-        /** Controls block breaking caused by an injured Wither. */
+        /** Controls wither block breaking and every explosion caused by a wither. */
         public static final EnvFlag WITHER_BREAK_BLOCK = new EnvFlag("wither_break_block", "Wither Block Breaking",
-                        "Whether a harmed wither can break blocks.", false, true, Material.WITHER_SKELETON_SKULL, "minecraft:blocks/block/stone");
+                        "Whether withers can break blocks and their explosions can damage entities and decorative entities.",
+                        false, true, Material.WITHER_SKELETON_SKULL, "minecraft:blocks/block/stone");
         /** Controls every explosion caused by a Creeper. */
         public static final EnvFlag CREEPER_EXPLODE = new EnvFlag("creeper_explode", "Creeper Explosion",
                         "Whether creeper explosions can destroy blocks or damage entities and decorative entities.", false, true,
@@ -126,7 +160,7 @@ public class Flags {
         /**
          * Read-only compatibility alias retained for historical migrations.
          *
-         * @deprecated runtime reads use {@link #WITHER_EXPLODE}; configure that flag instead
+         * @deprecated runtime reads use {@link #WITHER_BREAK_BLOCK}; configure that flag instead
          */
         @Deprecated
         public static final EnvFlag WITHER_SKULL_EXPLODE = new EnvFlag("wither_skull_explode",
@@ -135,7 +169,7 @@ public class Flags {
         /**
          * Read-only compatibility alias retained for historical migrations.
          *
-         * @deprecated runtime reads use {@link #WITHER_EXPLODE}; configure that flag instead
+         * @deprecated runtime reads use {@link #WITHER_BREAK_BLOCK}; configure that flag instead
          */
         @Deprecated
         public static final EnvFlag WITHER_SKULL_DAMAGE_ENTITY = new EnvFlag("wither_skull_damage_entity",
@@ -146,31 +180,41 @@ public class Flags {
         public static final EnvFlag ENDER_CRYSTAL_EXPLODE = new EnvFlag("ender_crystal_explode",
                         "End Crystal Block Damage", "Whether end crystal explosions can destroy blocks.", false, true,
                         Material.END_CRYSTAL, "minecraft:items/item/end_crystal");
-        /** Controls End Crystal explosion damage to ordinary entities. */
+        /** Controls End Crystal explosion damage to entities, including decorative entities. */
         public static final EnvFlag ENDER_CRYSTAL_DAMAGE_ENTITY = new EnvFlag("ender_crystal_damage_entity",
                         "End Crystal Entity Damage",
-                        "Whether end crystal explosions can damage entities other than armor stands and hanging entities.", false, true,
+                        "Whether end crystal explosions can damage entities, including hanging entities and armor stands.", false, true,
                         Material.END_CRYSTAL, "minecraft:items/item/end_crystal");
         /** Controls Fireball explosion block damage. */
         public static final EnvFlag FIREBALL_EXPLODE = new EnvFlag("fireball_explode", "Fireball Block Damage",
                         "Whether fireball explosions can destroy blocks.", false, true, Material.FIRE_CHARGE, "minecraft:items/item/fire_charge");
-        /** Controls Fireball explosion damage to ordinary entities. */
+        /** Controls Fireball explosion damage to entities, including decorative entities. */
         public static final EnvFlag FIREBALL_DAMAGE_ENTITY = new EnvFlag("fireball_damage_entity",
                         "Fireball Entity Damage",
-                        "Whether fireball explosions can damage entities other than armor stands and hanging entities.", false, true,
+                        "Whether fireball explosions can damage entities, including hanging entities and armor stands.", false, true,
                         Material.FIRE_CHARGE, "minecraft:items/item/fire_charge");
         /** Controls firework damage to entities without preventing launches or visual explosions. */
         public static final EnvFlag FIREWORK_DAMAGE_ENTITY = new EnvFlag("firework_damage_entity",
                         "Firework Entity Damage",
                         "Whether fireworks can damage entities. Does not prevent firework effects or elytra boosting.", false, true,
                         Material.FIREWORK_ROCKET, "minecraft:items/item/firework_rocket");
-        /** Controls TNT explosion damage to armor stands. */
+        /**
+         * Read-only compatibility alias retained for historical migrations.
+         *
+         * @deprecated runtime reads use {@link #TNT_DAMAGE_ENTITY}; configure that flag instead
+         */
+        @Deprecated
         public static final EnvFlag TNT_DAMAGE_ARMOR_STAND = new EnvFlag("tnt_damage_armor_stand",
-                        "TNT Armor Stand Damage", "Whether TNT explosions can damage armor stands.", false, true,
+                        "TNT Armor Stand Damage", "Former separate TNT armor stand damage switch.", false, true,
                         Material.TNT, "minecraft:blocks/block/tnt_side");
-        /** Controls TNT explosion damage to hanging entities. */
+        /**
+         * Read-only compatibility alias retained for historical migrations.
+         *
+         * @deprecated runtime reads use {@link #TNT_DAMAGE_ENTITY}; configure that flag instead
+         */
+        @Deprecated
         public static final EnvFlag TNT_DAMAGE_HANGING_ENTITY = new EnvFlag("tnt_damage_hanging_entity",
-                        "TNT Hanging Entity Damage", "Whether TNT explosions can damage hanging entities.", false, true,
+                        "TNT Hanging Entity Damage", "Former separate TNT hanging entity damage switch.", false, true,
                         Material.TNT, "minecraft:blocks/block/tnt_side");
         /**
          * Read-only compatibility alias retained for historical migrations.
@@ -193,7 +237,7 @@ public class Flags {
         /**
          * Read-only compatibility alias retained for historical migrations.
          *
-         * @deprecated runtime reads use {@link #WITHER_EXPLODE}; configure that flag instead
+         * @deprecated runtime reads use {@link #WITHER_BREAK_BLOCK}; configure that flag instead
          */
         @Deprecated
         public static final EnvFlag WITHER_SKULL_DAMAGE_ARMOR_STAND = new EnvFlag("wither_skull_damage_armor_stand",
@@ -202,35 +246,63 @@ public class Flags {
         /**
          * Read-only compatibility alias retained for historical migrations.
          *
-         * @deprecated runtime reads use {@link #WITHER_EXPLODE}; configure that flag instead
+         * @deprecated runtime reads use {@link #WITHER_BREAK_BLOCK}; configure that flag instead
          */
         @Deprecated
         public static final EnvFlag WITHER_SKULL_DAMAGE_HANGING_ENTITY = new EnvFlag("wither_skull_damage_hanging_entity",
                         "Wither Skull Hanging Entity Damage", "Former wither skull hanging entity damage switch.", false, true,
                         Material.WITHER_SKELETON_SKULL, "minecraft:blocks/block/stone");
-        /** Controls End Crystal explosion damage to armor stands. */
+        /**
+         * Read-only compatibility alias retained for historical migrations.
+         *
+         * @deprecated runtime reads use {@link #ENDER_CRYSTAL_DAMAGE_ENTITY}; configure that flag instead
+         */
+        @Deprecated
         public static final EnvFlag ENDER_CRYSTAL_DAMAGE_ARMOR_STAND = new EnvFlag("ender_crystal_damage_armor_stand",
-                        "End Crystal Armor Stand Damage", "Whether end crystal explosions can damage armor stands.", false, true,
+                        "End Crystal Armor Stand Damage", "Former separate end crystal armor stand damage switch.", false, true,
                         Material.END_CRYSTAL, "minecraft:items/item/end_crystal");
-        /** Controls End Crystal explosion damage to hanging entities. */
+        /**
+         * Read-only compatibility alias retained for historical migrations.
+         *
+         * @deprecated runtime reads use {@link #ENDER_CRYSTAL_DAMAGE_ENTITY}; configure that flag instead
+         */
+        @Deprecated
         public static final EnvFlag ENDER_CRYSTAL_DAMAGE_HANGING_ENTITY = new EnvFlag("ender_crystal_damage_hanging_entity",
-                        "End Crystal Hanging Entity Damage", "Whether end crystal explosions can damage hanging entities.", false, true,
+                        "End Crystal Hanging Entity Damage", "Former separate end crystal hanging entity damage switch.", false, true,
                         Material.END_CRYSTAL, "minecraft:items/item/end_crystal");
-        /** Controls Fireball explosion damage to armor stands. */
+        /**
+         * Read-only compatibility alias retained for historical migrations.
+         *
+         * @deprecated runtime reads use {@link #FIREBALL_DAMAGE_ENTITY}; configure that flag instead
+         */
+        @Deprecated
         public static final EnvFlag FIREBALL_DAMAGE_ARMOR_STAND = new EnvFlag("fireball_damage_armor_stand",
-                        "Fireball Armor Stand Damage", "Whether fireball explosions can damage armor stands.", false, true,
+                        "Fireball Armor Stand Damage", "Former separate fireball armor stand damage switch.", false, true,
                         Material.FIRE_CHARGE, "minecraft:items/item/fire_charge");
-        /** Controls Fireball explosion damage to hanging entities. */
+        /**
+         * Read-only compatibility alias retained for historical migrations.
+         *
+         * @deprecated runtime reads use {@link #FIREBALL_DAMAGE_ENTITY}; configure that flag instead
+         */
+        @Deprecated
         public static final EnvFlag FIREBALL_DAMAGE_HANGING_ENTITY = new EnvFlag("fireball_damage_hanging_entity",
-                        "Fireball Hanging Entity Damage", "Whether fireball explosions can damage hanging entities.", false, true,
+                        "Fireball Hanging Entity Damage", "Former separate fireball hanging entity damage switch.", false, true,
                         Material.FIRE_CHARGE, "minecraft:items/item/fire_charge");
         /** Controls bed explosions and their block damage. */
         public static final EnvFlag BED_EXPLODE = new EnvFlag("bed_explode", "Bed Explosion Block Damage",
                         "Whether beds can explode and destroy blocks in this dominion.", false, true,
                         Material.RED_BED, "minecraft:blocks/block/red_bed_foot_east");
+        /** Controls bed explosion damage to entities. */
+        public static final EnvFlag BED_DAMAGE_ENTITY = new EnvFlag("bed_damage_entity", "Bed Explosion Entity Damage",
+                        "Whether bed explosions can damage entities in this dominion.", false, true,
+                        Material.RED_BED, "minecraft:blocks/block/red_bed_foot_east");
         /** Controls respawn-anchor explosions and their block damage. */
         public static final EnvFlag ANCHOR_EXPLODE = new EnvFlag("anchor_explode", "Respawn Anchor Explosion Block Damage",
                         "Whether respawn anchors can explode and destroy blocks in this dominion.", false, true,
+                        Material.RESPAWN_ANCHOR, "minecraft:blocks/block/respawn_anchor_top");
+        /** Controls respawn-anchor explosion damage to entities. */
+        public static final EnvFlag ANCHOR_DAMAGE_ENTITY = new EnvFlag("anchor_damage_entity", "Respawn Anchor Explosion Entity Damage",
+                        "Whether respawn-anchor explosions can damage entities in this dominion.", false, true,
                         Material.RESPAWN_ANCHOR, "minecraft:blocks/block/respawn_anchor_top");
         /**
          * Read-only compatibility alias retained for historical migrations.
@@ -246,9 +318,9 @@ public class Flags {
                         "Whether ender dragon can break blocks.", false, true, Material.ENDER_DRAGON_SPAWN_EGG, "minecraft:items/item/ender_dragon_spawn_egg");
 
         // natural
-        /** Blocks Nether portal travel when the destination has no portal and its anchor is inside a dominion. */
+        /** Blocks Nether portal travel and destination portal generation when the destination has no portal and its anchor is inside a dominion. */
         public static final EnvFlag NETHER_PORTAL_CREATE = new EnvFlag("nether_portal_create", "Block Nether Portal Travel",
-                        "Whether to block Nether portal travel when the destination has no portal and its anchor is inside a dominion. Existing destination portals are allowed.",
+                        "Whether to block Nether portal travel and destination portal generation when the destination has no portal and its anchor is inside a dominion. Existing destination portals are allowed.",
                         false, true, Material.OBSIDIAN, "minecraft:blocks/block/obsidian");
         /** Controls fire spreading. */
         public static final EnvFlag FIRE_SPREAD = new EnvFlag("fire_spread", "Fire Spread",
@@ -300,6 +372,34 @@ public class Flags {
         public static final EnvFlag GRAVITY_BLOCK = new EnvFlag("gravity_block", "Falling Block",
                         "Whether gravity block can fall in dominion (false will make them to item).", false, true,
                         Material.SAND, "minecraft:blocks/block/sand");
+        /**
+         * Controls whether vehicles may cross the dominion border.
+         * <p>
+         * Covers boats, chest boats, bamboo rafts, chest rafts and every minecart including
+         * TNT minecarts. When disabled the whole vehicle bounding box is pushed back and the
+         * vehicle keeps its passengers.
+         */
+        public static final EnvFlag VEHICLE_BOUNDARY = new EnvFlag("vehicle_boundary", "Vehicle Boundary",
+                        "Whether boats, rafts and minecarts (including TNT minecarts) may cross the dominion border. When disabled the vehicle and its passengers stay outside.",
+                        true, true, Material.OAK_BOAT, "minecraft:items/item/oak_boat");
+        /**
+         * Controls whether dropped items and projectiles may cross the dominion border.
+         * <p>
+         * When disabled the entities are pushed back to their last allowed position and stay
+         * outside; entities that already spawned inside may still leave.
+         */
+        public static final EnvFlag ITEM_BOUNDARY = new EnvFlag("item_boundary", "Item and Projectile Boundary",
+                        "Whether dropped items and projectiles may cross the dominion border. When disabled they are pushed back and stay outside.",
+                        true, true, Material.ARROW, "minecraft:items/item/arrow");
+        /**
+         * Controls whether splash and lingering potions may affect the dominion.
+         * <p>
+         * When disabled, entities inside receive no splash effect, lingering clouds are moved
+         * outward and a potion landing on the border is deleted.
+         */
+        public static final EnvFlag POTION_BOUNDARY = new EnvFlag("potion_boundary", "Potion Boundary",
+                        "Whether splash and lingering potions may cross the dominion border or affect entities inside. When disabled the effects are cleared or the cloud is moved outside.",
+                        true, true, Material.SPLASH_POTION, "minecraft:items/item/splash_potion");
         /** Controls ice melting. */
         public static final EnvFlag ICE_MELT = new EnvFlag("ice_melt", "Ice Melt", "Whether to allow ice to melt.",
                         false, true, Material.ICE, "minecraft:blocks/block/ice");
@@ -323,12 +423,17 @@ public class Flags {
         /** Controls snow melting. */
         public static final EnvFlag SNOW_MELT = new EnvFlag("snow_melt", "Snow Melt", "Whether to allow snow to melt.",
                         false, true, Material.SNOW_BLOCK, "minecraft:blocks/block/stone");
-        /** Controls player trampling of farmland. */
-        public static final EnvFlag TRAMPLE = new EnvFlag("trample", "Player Trample Farmland",
-                        "Whether players can trample farmland.", false, true, Material.FARMLAND, "minecraft:blocks/block/farmland");
-        /** Controls non-player entities trampling farmland. */
-        public static final EnvFlag MOB_TRAMPLE = new EnvFlag("mob_trample", "Mob Trample Farmland",
-                        "Whether non-player entities can trample farmland.", false, true, Material.FARMLAND, "minecraft:blocks/block/farmland");
+        /**
+         * Read-only compatibility alias; player and non-player trampling share one switch.
+         *
+         * @deprecated runtime reads use {@link #MOB_TRAMPLE}; configure that flag instead
+         */
+        @Deprecated
+        public static final EnvFlag TRAMPLE = new EnvFlag("trample", "Trample Farmland",
+                        "Former separate permission for players trampling farmland.", false, true, Material.FARMLAND, "minecraft:blocks/block/farmland");
+        /** Controls players and non-player entities trampling farmland. */
+        public static final EnvFlag MOB_TRAMPLE = new EnvFlag("mob_trample", "Trample Farmland",
+                        "Whether players or other entities can trample farmland.", false, true, Material.FARMLAND, "minecraft:blocks/block/farmland");
         /** Controls leaf decay. */
         public static final EnvFlag DECAY = new EnvFlag("decay", "Leaf Decay", "Whether leaves can decay.", false, true,
                         Material.OAK_LEAVES, "minecraft:blocks/block/oak_leaves");
@@ -358,6 +463,24 @@ public class Flags {
         public static final EnvFlag TRIG_PRESSURE_DROP = new EnvFlag("trig_pressure_drop", "Pressure Plate (Dropping)",
                         "Whether dropping items can trigger pressure plate.", false, true,
                         Material.LIGHT_WEIGHTED_PRESSURE_PLATE, "minecraft:blocks/block/gold_block");
+        /** Controls projectiles pressing buttons. */
+        public static final EnvFlag BUTTON_PROJECTILE = new EnvFlag("button_projectile", "Button (Projectile)",
+                        "Whether projectiles can press buttons in this dominion.", false, true,
+                        Material.STONE_BUTTON, "minecraft:blocks/block/stone");
+        /** Controls listed projectiles and elytra impacts activating target blocks. */
+        public static final EnvFlag TARGET_PROJECTILE = new EnvFlag("target_projectile", "Target Block (Projectiles)",
+                        "Whether arrows, tridents, snowballs, eggs, ender pearls, experience bottles, splash/lingering potions, fire charges, firework rockets, llama spit, eyes of ender or elytra impacts can activate target blocks.",
+                        false, true, Material.TARGET, "minecraft:blocks/block/target_side");
+        /** Controls breeze-fired wind charges triggering buttons, doors and other mechanisms. */
+        public static final EnvFlag BREEZE_WIND_CHARGE_INTERACT = new EnvFlag("breeze_wind_charge_interact",
+                        "Breeze Wind Charge Interaction",
+                        "Whether breeze wind charges can trigger buttons, doors, levers and pressure plates.",
+                        true, true, windChargeMaterial(), "minecraft:items/item/wind_charge");
+        /** Controls any wind charge triggering buttons, doors and other mechanisms. */
+        public static final EnvFlag WIND_CHARGE_INTERACT = new EnvFlag("wind_charge_interact",
+                        "Wind Charge Interaction",
+                        "Whether wind charges can trigger buttons, doors, levers and pressure plates.",
+                        true, true, windChargeMaterial(), "minecraft:items/item/wind_charge");
 
         // other
         /**
@@ -369,14 +492,20 @@ public class Flags {
         public static final EnvFlag ITEM_FRAME_PROJ_DAMAGE = new EnvFlag("item_frame_proj_damage",
                         "Projectile Damage Item Frame", "Whether projectile (arrow/snowball) can break item frame.",
                         false, true, Material.ITEM_FRAME, "minecraft:items/item/item_frame");
-        /** Controls non-player entities damaging armor stands. */
+        /** Controls non-player creatures and their projectiles damaging decorative entities and vehicles. */
         public static final EnvFlag ARMOR_STAND_MOB_DAMAGE = new EnvFlag("armor_stand_mob_damage",
-                        "Armor Stand Mob Damage", "Whether non-player entities can damage armor stands.",
+                        "Mob Entity Damage",
+                        "Whether non-player creatures and their projectiles can damage armor stands, hanging entities, displays and vehicles.",
                         false, true, Material.ARMOR_STAND, "minecraft:items/item/armor_stand");
-        /** Controls non-player entities damaging hanging entities. */
+        /**
+         * Read-only compatibility alias; creature damage to decorative entities is one switch.
+         *
+         * @deprecated runtime reads use {@link #ARMOR_STAND_MOB_DAMAGE}; configure that flag instead
+         */
+        @Deprecated
         public static final EnvFlag HANGING_ENTITY_MOB_DAMAGE = new EnvFlag("hanging_entity_mob_damage",
-                        "Hanging Entity Mob Damage", "Whether non-player entities can damage hanging entities.",
-                        false, true, Material.ITEM_FRAME, "minecraft:items/item/item_frame");
+                        "Mob Entity Damage", "Former separate permission for creatures damaging hanging entities.",
+                        true, true, Material.ITEM_FRAME, "minecraft:items/item/item_frame");
         /** Controls mobs and their projectiles breaking cushions. */
         public static final EnvFlag CUSHION_MOB_DAMAGE = new EnvFlag("cushion_mob_damage",
                         "Cushion Mob Damage", "Whether mobs and their projectiles can break cushions.",
@@ -385,6 +514,32 @@ public class Flags {
         public static final EnvFlag CUSHION_ENVIRONMENT_BREAK = new EnvFlag("cushion_environment_break",
                         "Cushion Environment Break", "Whether fire, physics, pistons and non-player/non-mob projectiles can remove cushions. Known explosions use their own flags; lightning is not covered.",
                         false, true, Material.WHITE_WOOL, "minecraft:blocks/block/white_wool");
+        /** Controls non-player creatures breaking crops (for example rabbits eating carrots). */
+        public static final EnvFlag MOB_BREAK_CROPS = new EnvFlag("mob_break_crops", "Mob Break Crops",
+                        "Whether non-player creatures can break crops in this dominion.",
+                        false, true, Material.WHEAT, "minecraft:items/item/wheat");
+        /** Controls copper golems taking items from containers. */
+        public static final EnvFlag COPPER_GOLEM_CHEST = new EnvFlag("copper_golem_chest", "Copper Golem Open Chest",
+                        "Whether copper golems can interact with containers in this dominion.",
+                        false, true, Material.CHEST, "minecraft:blocks/entity/chest/normal");
+        /** Controls breezes launching wind charge projectiles. */
+        public static final EnvFlag BREEZE_SHOOT_WIND_CHARGE = new EnvFlag("breeze_shoot_wind_charge",
+                        "Breeze Shoot Wind Charge",
+                        "Whether breezes can launch wind charges in this dominion.",
+                        false, true, windChargeMaterial(), "minecraft:items/item/wind_charge");
+        /** Controls silverfish infesting or transforming blocks. */
+        public static final EnvFlag SILVERFISH_INFEST_BLOCK = new EnvFlag("silverfish_infest_block",
+                        "Silverfish Infest Block",
+                        "Whether silverfish can infest or transform blocks in this dominion.",
+                        false, true, Material.INFESTED_STONE, "minecraft:blocks/block/stone");
+        /** Controls ravagers destroying blocks and crops. */
+        public static final EnvFlag RAVAGER_BREAK_BLOCK = new EnvFlag("ravager_break_block", "Ravager Break Block",
+                        "Whether ravagers can destroy blocks and crops in this dominion.",
+                        false, true, Material.RAVAGER_SPAWN_EGG, "minecraft:items/item/ravager_spawn_egg");
+        /** Controls non-player creatures launching projectiles. */
+        public static final EnvFlag MOB_PROJECTILE = new EnvFlag("mob_projectile", "Mob Projectile",
+                        "Whether non-player creatures can launch projectiles in this dominion.",
+                        false, true, Material.ARROW, "minecraft:items/item/arrow");
         /**
          * Read-only compatibility alias retained for historical migrations.
          *
@@ -781,13 +936,13 @@ public class Flags {
                         "Former combined permission for launching and impacting with fireballs.", false, true, Material.FIRE_CHARGE, "minecraft:items/item/fire_charge");
         /** Controls launching wind charges. */
         public static final PriFlag WIND_CHARGE_LAUNCH = new PriFlag("wind_charge_launch", "Launch Wind Charge",
-                        "Whether players can launch wind charges.", false, true, Material.FIRE_CHARGE, "minecraft:items/item/fire_charge");
+                        "Whether players can launch wind charges.", false, true, windChargeMaterial(), "minecraft:items/item/wind_charge");
         /** Controls impacts caused by player-fired wind charges. */
         public static final PriFlag WIND_CHARGE_HIT = new PriFlag("wind_charge_hit", "Wind Charge Impact",
-                        "Whether player-fired wind charges can impact blocks or entities.", false, true, Material.FIRE_CHARGE, "minecraft:items/item/fire_charge");
+                        "Whether player-fired wind charges can impact blocks or entities.", false, true, windChargeMaterial(), "minecraft:items/item/wind_charge");
         /** Controls explosions caused by player-fired wind charges. */
         public static final PriFlag WIND_CHARGE_EXPLODE = new PriFlag("wind_charge_explode", "Wind Charge Explosion",
-                        "Whether player-fired wind charges can explode.", false, true, Material.FIRE_CHARGE, "minecraft:items/item/fire_charge");
+                        "Whether player-fired wind charges can explode.", false, true, windChargeMaterial(), "minecraft:items/item/wind_charge");
         /**
          * Read-only compatibility alias retained for historical migrations.
          *
@@ -802,6 +957,15 @@ public class Flags {
         /** Controls using fishing rods. */
         public static final PriFlag HOOK = new PriFlag("hook", "Hook", "Whether can use fishing rod.", false, true,
                         Material.FISHING_ROD, "minecraft:items/item/fishing_rod");
+        /**
+         * Controls using potions: drinking a potion and throwing splash or lingering potions.
+         * <p>
+         * The boundary protection switch ({@link #POTION_BOUNDARY}) is separate and only covers
+         * splash and lingering potions, never drinking.
+         */
+        public static final PriFlag POTION = new PriFlag("potion", "Use Potion",
+                        "Whether players can drink potions or throw splash and lingering potions.", true, true,
+                        Material.POTION, "minecraft:items/item/potion");
 
         // combat
         /** Controls player-versus-player damage. */
@@ -826,11 +990,13 @@ public class Flags {
                 aliases.put(BURN, BURN_BLOCK);
                 aliases.put(BURN_ENTITY, BURN_ENTITY_FIRE);
                 aliases.put(ENDER_MAN, ENDER_MAN_PICKUP_BLOCK);
+                aliases.put(ENDER_MAN_PLACE_BLOCK, ENDER_MAN_PICKUP_BLOCK);
+                aliases.put(TRAMPLE, MOB_TRAMPLE);
                 aliases.put(BLOCK_EXPLODE, BED_EXPLODE);
                 aliases.put(FLOW_IN_PROTECTION, FLOW_IN_WATER);
                 aliases.put(ICE_FORM, ICE_FORM_NATURAL);
-                aliases.put(ARMOR_STAND_EXPLOSION_DAMAGE, TNT_DAMAGE_ARMOR_STAND);
-                aliases.put(HANGING_ENTITY_EXPLOSION_DAMAGE, TNT_DAMAGE_HANGING_ENTITY);
+                aliases.put(ARMOR_STAND_EXPLOSION_DAMAGE, TNT_DAMAGE_ENTITY);
+                aliases.put(HANGING_ENTITY_EXPLOSION_DAMAGE, TNT_DAMAGE_ENTITY);
                 aliases.put(ARMOR_STAND_PLAYER_DAMAGE, ARMOR_STAND_DIRECT_BREAK);
                 aliases.put(HANGING_ENTITY_PLAYER_DAMAGE, HANGING_ENTITY_DIRECT_BREAK);
                 aliases.put(SHOOT, ARROW_LAUNCH);
@@ -840,15 +1006,24 @@ public class Flags {
                 aliases.put(CONTAINER, CHEST);
                 aliases.put(PLACE_ENTITY, PLACE_ARMOR_STAND);
                 aliases.put(BREAK_ENTITY, ARMOR_STAND_DIRECT_BREAK);
-                aliases.put(ITEM_FRAME_PROJ_DAMAGE, HANGING_ENTITY_MOB_DAMAGE);
+                aliases.put(ITEM_FRAME_PROJ_DAMAGE, ARMOR_STAND_MOB_DAMAGE);
+                aliases.put(HANGING_ENTITY_MOB_DAMAGE, ARMOR_STAND_MOB_DAMAGE);
                 // Creeper and wither explosions now share one switch per source.
                 aliases.put(CREEPER_DAMAGE_ENTITY, CREEPER_EXPLODE);
                 aliases.put(CREEPER_DAMAGE_ARMOR_STAND, CREEPER_EXPLODE);
                 aliases.put(CREEPER_DAMAGE_HANGING_ENTITY, CREEPER_EXPLODE);
-                aliases.put(WITHER_SKULL_EXPLODE, WITHER_EXPLODE);
-                aliases.put(WITHER_SKULL_DAMAGE_ENTITY, WITHER_EXPLODE);
-                aliases.put(WITHER_SKULL_DAMAGE_ARMOR_STAND, WITHER_EXPLODE);
-                aliases.put(WITHER_SKULL_DAMAGE_HANGING_ENTITY, WITHER_EXPLODE);
+                // Explosion damage to entity, hanging entity and armor stand now share one switch.
+                aliases.put(TNT_DAMAGE_ARMOR_STAND, TNT_DAMAGE_ENTITY);
+                aliases.put(TNT_DAMAGE_HANGING_ENTITY, TNT_DAMAGE_ENTITY);
+                aliases.put(ENDER_CRYSTAL_DAMAGE_ARMOR_STAND, ENDER_CRYSTAL_DAMAGE_ENTITY);
+                aliases.put(ENDER_CRYSTAL_DAMAGE_HANGING_ENTITY, ENDER_CRYSTAL_DAMAGE_ENTITY);
+                aliases.put(FIREBALL_DAMAGE_ARMOR_STAND, FIREBALL_DAMAGE_ENTITY);
+                aliases.put(FIREBALL_DAMAGE_HANGING_ENTITY, FIREBALL_DAMAGE_ENTITY);
+                aliases.put(WITHER_EXPLODE, WITHER_BREAK_BLOCK);
+                aliases.put(WITHER_SKULL_EXPLODE, WITHER_BREAK_BLOCK);
+                aliases.put(WITHER_SKULL_DAMAGE_ENTITY, WITHER_BREAK_BLOCK);
+                aliases.put(WITHER_SKULL_DAMAGE_ARMOR_STAND, WITHER_BREAK_BLOCK);
+                aliases.put(WITHER_SKULL_DAMAGE_HANGING_ENTITY, WITHER_BREAK_BLOCK);
                 aliases.forEach((legacy, target) -> {
                         if (aliases.containsKey(target)
                                         || (legacy instanceof EnvFlag) != (target instanceof EnvFlag)

@@ -63,8 +63,8 @@ class EconomyLedgerTest {
                     eq(EconomyLedger.Kind.CLAIM.name()), any(), isNull(), eq(4L), eq(40.0),
                     eq(EconomyLedger.STATUS_PENDING)));
             verify(vault).withdrawPlayer(player, 40.0);
-            repository.verify(() -> EconomyOperationRepository.updateStatus(anyString(),
-                    eq(EconomyLedger.STATUS_SETTLED), isNull()));
+            repository.verify(() -> EconomyOperationRepository.transitionStatus(anyString(),
+                    eq(EconomyLedger.STATUS_PENDING), eq(EconomyLedger.STATUS_SETTLED), isNull()));
         }
     }
 
@@ -76,8 +76,8 @@ class EconomyLedgerTest {
 
             assertThrows(Exception.class, () ->
                     EconomyLedger.charge(player, EconomyLedger.Kind.CLAIM, 4, 40.0, null));
-            repository.verify(() -> EconomyOperationRepository.updateStatus(anyString(),
-                    eq(EconomyLedger.STATUS_FAILED), eq("rejected")));
+            repository.verify(() -> EconomyOperationRepository.transitionStatus(anyString(),
+                    eq(EconomyLedger.STATUS_PENDING), eq(EconomyLedger.STATUS_FAILED), eq("rejected")));
         }
     }
 
@@ -106,8 +106,8 @@ class EconomyLedgerTest {
 
             org.junit.jupiter.api.Assertions.assertNull(operationId,
                     "an unsettled refund must not be reported as successful");
-            repository.verify(() -> EconomyOperationRepository.updateStatus(anyString(),
-                    eq(EconomyLedger.STATUS_MANUAL), anyString()));
+            repository.verify(() -> EconomyOperationRepository.transitionStatus(anyString(),
+                    eq(EconomyLedger.STATUS_PENDING), eq(EconomyLedger.STATUS_MANUAL), anyString()));
         }
     }
 
@@ -119,13 +119,38 @@ class EconomyLedgerTest {
             repository.when(() -> EconomyOperationRepository.select("op-1"))
                     .thenReturn(new EconomyOperationRepository.OperationRow("op-1", "CLAIM", playerId,
                             null, 4, 40.0, EconomyLedger.STATUS_SETTLED, null));
+            repository.when(() -> EconomyOperationRepository.transitionStatus(eq("op-1"),
+                    eq(EconomyLedger.STATUS_SETTLED), eq(EconomyLedger.STATUS_REVERSING), anyString()))
+                    .thenReturn(1);
             bukkit.when(() -> Bukkit.getPlayer(playerId)).thenReturn(player);
 
             EconomyLedger.reverse("op-1", "insert failed");
 
             verify(vault).depositPlayer(player, 40.0);
-            repository.verify(() -> EconomyOperationRepository.updateStatus(eq("op-1"),
-                    eq(EconomyLedger.STATUS_REVERSED), eq("insert failed")));
+            repository.verify(() -> EconomyOperationRepository.transitionStatus(eq("op-1"),
+                    eq(EconomyLedger.STATUS_REVERSING), eq(EconomyLedger.STATUS_REVERSED), eq("insert failed")));
+        }
+    }
+
+    @Test
+    void reverseDoesNotPayTwiceWhenAnotherCallerAlreadyClaimedTheRow() throws Exception {
+        UUID playerId = player.getUniqueId();
+        try (MockedStatic<EconomyOperationRepository> repository = mockStatic(EconomyOperationRepository.class);
+             MockedStatic<Bukkit> bukkit = mockStatic(Bukkit.class)) {
+            repository.when(() -> EconomyOperationRepository.select("op-4"))
+                    .thenReturn(new EconomyOperationRepository.OperationRow("op-4", "CLAIM", playerId,
+                            null, 4, 40.0, EconomyLedger.STATUS_SETTLED, null));
+            // Another thread won the SETTLED -> REVERSING claim.
+            repository.when(() -> EconomyOperationRepository.transitionStatus(eq("op-4"),
+                    eq(EconomyLedger.STATUS_SETTLED), eq(EconomyLedger.STATUS_REVERSING), anyString()))
+                    .thenReturn(0);
+            bukkit.when(() -> Bukkit.getPlayer(playerId)).thenReturn(player);
+
+            EconomyLedger.reverse("op-4", "insert failed");
+
+            verify(vault, never()).depositPlayer(any(), anyDouble());
+            repository.verify(() -> EconomyOperationRepository.transitionStatus(anyString(),
+                    anyString(), eq(EconomyLedger.STATUS_REVERSED), anyString()), never());
         }
     }
 
@@ -142,8 +167,8 @@ class EconomyLedgerTest {
             EconomyLedger.reverse("op-2", "insert failed");
 
             verify(vault, never()).depositPlayer(any(), anyDouble());
-            repository.verify(() -> EconomyOperationRepository.updateStatus(anyString(),
-                    eq(EconomyLedger.STATUS_REVERSED), anyString()), never());
+            repository.verify(() -> EconomyOperationRepository.transitionStatus(anyString(),
+                    anyString(), eq(EconomyLedger.STATUS_REVERSED), anyString()), never());
         }
     }
 
@@ -162,8 +187,22 @@ class EconomyLedgerTest {
             EconomyLedger.reverse("op-3", "resize failed");
 
             verify(vault, never()).depositPlayer(any(), anyDouble());
-            repository.verify(() -> EconomyOperationRepository.updateStatus(eq("op-3"),
-                    eq(EconomyLedger.STATUS_MANUAL), anyString()));
+            repository.verify(() -> EconomyOperationRepository.transitionStatus(eq("op-3"),
+                    eq(EconomyLedger.STATUS_SETTLED), eq(EconomyLedger.STATUS_MANUAL), anyString()));
+        }
+    }
+
+    @Test
+    void markManualCannotOverwriteAnAlreadyReversedOperation() throws Exception {
+        try (MockedStatic<EconomyOperationRepository> repository = mockStatic(EconomyOperationRepository.class)) {
+            repository.when(() -> EconomyOperationRepository.transitionStatus(eq("op-5"),
+                    eq(EconomyLedger.STATUS_SETTLED), eq(EconomyLedger.STATUS_MANUAL), anyString()))
+                    .thenReturn(0);
+
+            EconomyLedger.markManual("op-5", "late retry");
+
+            repository.verify(() -> EconomyOperationRepository.transitionStatus(eq("op-5"),
+                    eq(EconomyLedger.STATUS_SETTLED), eq(EconomyLedger.STATUS_MANUAL), anyString()));
         }
     }
 

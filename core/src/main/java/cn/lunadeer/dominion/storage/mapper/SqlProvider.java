@@ -12,6 +12,7 @@ import static cn.lunadeer.dominion.storage.DatabaseSchema.CUA_LOG_ID;
 import static cn.lunadeer.dominion.storage.DatabaseSchema.CUA_SERVER_ID;
 import static cn.lunadeer.dominion.storage.DatabaseSchema.CUL_CREATED_AT;
 import static cn.lunadeer.dominion.storage.DatabaseSchema.CUL_ID;
+import static cn.lunadeer.dominion.storage.DatabaseSchema.CUL_PRODUCER_SERVER_ID;
 import static cn.lunadeer.dominion.storage.DatabaseSchema.CUL_SERVER_ID;
 import static cn.lunadeer.dominion.storage.DatabaseSchema.DOM_ID;
 import static cn.lunadeer.dominion.storage.DatabaseSchema.DOM_SERVER_ID;
@@ -92,6 +93,33 @@ public class SqlProvider {
         return "UPDATE " + table + " SET " + sets + " WHERE " + idColumn + " = #{id}";
     }
 
+    @SuppressWarnings("unchecked")
+    public String updateColumnsWhere(Map<String, Object> params) {
+        String table = tableName(params);
+        String idColumn = column(params, "idColumn");
+        String whereColumn = column(params, "whereColumn");
+        Map<String, Object> values = (Map<String, Object>) params.get("values");
+        if (values == null || values.isEmpty()) {
+            throw new IllegalArgumentException("No values supplied for update");
+        }
+        StringJoiner sets = new StringJoiner(", ");
+        for (String column : values.keySet()) {
+            sets.add(identifier(column) + " = #{values." + column + "}");
+        }
+        return "UPDATE " + table + " SET " + sets + " WHERE " + idColumn + " = #{id}"
+                + " AND " + whereColumn + " = #{whereValue}";
+    }
+
+    /**
+     * Updates one column on every row, but only where the value actually differs.
+     */
+    public String updateAllChanged(Map<String, Object> params) {
+        String table = tableName(params);
+        String column = column(params, "column");
+        return "UPDATE " + table + " SET " + column + " = #{value}"
+                + " WHERE " + column + " IS NULL OR " + column + " <> #{value}";
+    }
+
     public String deleteWhere(Map<String, Object> params) {
         return "DELETE FROM " + tableName(params) + " WHERE " + column(params, "column") + " = #{value}";
     }
@@ -104,12 +132,13 @@ public class SqlProvider {
     public String selectUnconsumedLogs(Map<String, Object> params) {
         String logTable = (String) params.get("logTable");
         String ackTable = (String) params.get("ackTable");
+        // No entity-owner exclusion here: the owning server must consume logs produced for it
+        // by another server. Logs the caller produced itself are already acknowledged.
         return "SELECT l.* FROM " + identifier(logTable) + " l " +
                 "WHERE l." + CUL_ID + " NOT IN (" +
                 "  SELECT a." + CUA_LOG_ID + " FROM " + identifier(ackTable) + " a " +
                 "  WHERE a." + CUA_SERVER_ID + " = #{serverId}" +
                 ") " +
-                "AND l." + CUL_SERVER_ID + " != #{serverId} " +
                 "ORDER BY l." + CUL_CREATED_AT + " ASC";
     }
 
@@ -119,15 +148,21 @@ public class SqlProvider {
         String serverInfoTable = (String) params.get("serverInfoTable");
         int maxAgeMinutes = (int) params.get("maxAgeMinutes");
         DatabaseType databaseType = (DatabaseType) params.get("databaseType");
-        String intervalLiteral = databaseType.isMySqlFamily()
-                ? "INTERVAL " + maxAgeMinutes + " MINUTE"
-                : "INTERVAL '" + maxAgeMinutes + " MINUTE'";
+        // Every dialect spells "N minutes ago" differently; SQLite has neither NOW() nor
+        // INTERVAL, so the expression must be generated per database type.
+        String expiredBefore = switch (databaseType) {
+            case SQLITE -> "datetime('now', '-" + maxAgeMinutes + " minutes')";
+            case PGSQL -> "NOW() - INTERVAL '" + maxAgeMinutes + " MINUTE'";
+            default -> "NOW() - INTERVAL " + maxAgeMinutes + " MINUTE";
+        };
+        // Only the producer may retire its own logs: deleting another server's log before it
+        // has consumed it would silently drop that cache update.
         return "SELECT l." + CUL_ID + " FROM " + identifier(logTable) + " l " +
-                "WHERE l." + CUL_SERVER_ID + " = #{producerServerId} " +
-                "AND (SELECT COUNT(*) FROM " + identifier(serverInfoTable) + ") = " +
+                "WHERE l." + CUL_PRODUCER_SERVER_ID + " = #{producerServerId} " +
+                "AND ((SELECT COUNT(*) FROM " + identifier(serverInfoTable) + ") = " +
                 "    (SELECT COUNT(*) FROM " + identifier(ackTable) + " a " +
                 "     WHERE a." + CUA_LOG_ID + " = l." + CUL_ID + ") " +
-                "OR l." + CUL_CREATED_AT + " < NOW() - " + intervalLiteral;
+                "OR l." + CUL_CREATED_AT + " < " + expiredBefore + ")";
     }
 
     @SuppressWarnings("unchecked")
@@ -149,8 +184,15 @@ public class SqlProvider {
         if (values == null || values.isEmpty()) {
             return "SELECT 1 WHERE 1=0";
         }
+        for (Object value : values) {
+            // Values are concatenated into the statement, so only numbers are accepted;
+            // strings would need quoting and could inject SQL.
+            if (!(value instanceof Number)) {
+                throw new IllegalArgumentException("deleteWhereIn only accepts numeric values");
+            }
+        }
         String valueList = values.stream()
-                .map(v -> v instanceof String ? "'" + v + "'" : String.valueOf(v))
+                .map(String::valueOf)
                 .collect(Collectors.joining(","));
         return "DELETE FROM " + identifier(tableName) + " WHERE " + identifier(columnName) + " IN (" + valueList + ")";
     }

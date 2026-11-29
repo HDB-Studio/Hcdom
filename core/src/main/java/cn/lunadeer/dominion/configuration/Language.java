@@ -270,6 +270,7 @@ public class Language extends ConfigurationFile {
     public static DominionOperateCommand.DominionOperateCommandText dominionOperateCommandText = new DominionOperateCommand.DominionOperateCommandText();
     public static DominionCreateCommand.DominionCreateCommandText dominionCreateCommandText = new DominionCreateCommand.DominionCreateCommandText();
     public static DominionFlagCommand.DominionFlagCommandText dominionFlagCommandText = new DominionFlagCommand.DominionFlagCommandText();
+    public static PermissionNodeCommand.PermissionNodeCommandText permissionNodeCommandText = new PermissionNodeCommand.PermissionNodeCommandText();
     public static GroupCommand.GroupCommandText groupCommandText = new GroupCommand.GroupCommandText();
     public static MemberCommand.MemberCommandText memberCommandText = new MemberCommand.MemberCommandText();
 

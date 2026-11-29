@@ -184,64 +184,67 @@ public final class FlagGroups {
     @ApiStatus.Internal
     public static @NotNull List<EnvFlagGroup> defaultEnvironmentGroups() {
         return List.of(
-                // Spawner blocks are intentionally unrestricted, so this group only covers natural
-                // spawning, spawn eggs, breeding and the bosses that have their own switch.
-                env("spawning", "Creature Spawning and Breeding", "Natural spawning, spawn eggs, breeding and boss spawning.",
+                // Covers natural spawning, spawn eggs, breeding, boss spawning and the master
+                // switch that enables or disables every spawner in the dominion.
+                env("spawning", "Creature Spawning and Breeding", "Natural spawning, spawner spawning, spawn eggs, breeding and boss spawning.",
                         Material.SPAWNER, "minecraft:blocks/block/spawner",
                         Flags.ANIMAL_SPAWN, Flags.ANIMAL_BREED,
                         Flags.VILLAGER_SPAWN, Flags.VILLAGER_SPAWN_EGG, Flags.VILLAGER_BREED,
                         Flags.MONSTER_SPAWN, Flags.MONSTER_SPAWN_EGG,
-                        Flags.ENDER_MAN_SPAWN, Flags.WITHER_SPAWN, Flags.DRAGON_SPAWN),
+                        Flags.ENDER_MAN_SPAWN, Flags.WITHER_SPAWN, Flags.DRAGON_SPAWN, Flags.SPAWNER_SPAWN,
+                        Flags.OMINOUS_SPAWN),
                 env("movement", "Creature Movement and Trampling", "Creature movement, enderman teleportation and farmland trampling.",
                         Material.LEAD, "minecraft:items/item/lead",
-                        Flags.ANIMAL_MOVE, Flags.MONSTER_MOVE, Flags.ENDER_MAN_TELEPORT, Flags.MOB_TRAMPLE),
+                        Flags.ANIMAL_MOVE, Flags.MONSTER_MOVE, Flags.ENDER_MAN_TELEPORT),
                 // Creature-caused explosions belong to creature damage, not to the generic
                 // explosion group: one switch per creature source covers blocks, entities and
                 // decorative entities.
-                env("block-changes", "Creature Damage", "Blocks changed by creatures and explosions caused by creepers or withers.",
+                env("block-changes", "Creature Damage",
+                        "Blocks, crops and containers changed by creatures, creature projectiles and wind charges.",
                         Material.ENDERMAN_SPAWN_EGG, "minecraft:items/item/enderman_spawn_egg",
-                        Flags.ENDER_MAN_PICKUP_BLOCK, Flags.ENDER_MAN_PLACE_BLOCK,
+                        Flags.MOB_TRAMPLE, Flags.ENDER_MAN_PICKUP_BLOCK, Flags.GHAST_DAMAGE,
                         Flags.WITHER_BREAK_BLOCK, Flags.DRAGON_BREAK_BLOCK, Flags.SNOW_GOLEM_LEAVE_TRAIL,
-                        Flags.CREEPER_EXPLODE, Flags.WITHER_EXPLODE),
-                env("creature-items", "Creature Damage and Items", "Monsters harming players, mob drops and allay pick-ups.",
+                        Flags.CREEPER_EXPLODE, Flags.ARMOR_STAND_MOB_DAMAGE,
+                        Flags.MOB_BREAK_CROPS, Flags.COPPER_GOLEM_CHEST, Flags.ALLAY_PICKUP_ITEM,
+                        Flags.BREEZE_SHOOT_WIND_CHARGE, Flags.BREEZE_WIND_CHARGE_INTERACT,
+                        Flags.SILVERFISH_INFEST_BLOCK,
+                        Flags.RAVAGER_BREAK_BLOCK, Flags.MOB_PROJECTILE),
+                env("creature-items", "Creature Damage and Items", "Monsters harming players and mob drops.",
                         Material.SKELETON_SPAWN_EGG, "minecraft:items/item/skeleton_spawn_egg",
-                        Flags.MONSTER_DAMAGE, Flags.MOB_DROP_ITEM, Flags.ALLAY_PICKUP_ITEM),
-                env("decorations", "Entities", "Armor stands, hanging entities and cushions damaged by creatures, explosions or the environment.",
+                        Flags.MONSTER_DAMAGE, Flags.MOB_DROP_ITEM),
+                env("decorations", "Entities", "Cushions destroyed by creatures or the environment.",
                         Material.ARMOR_STAND, "minecraft:items/item/armor_stand",
-                        Flags.ARMOR_STAND_MOB_DAMAGE,
-                        Flags.TNT_DAMAGE_ARMOR_STAND, Flags.ENDER_CRYSTAL_DAMAGE_ARMOR_STAND,
-                        Flags.FIREBALL_DAMAGE_ARMOR_STAND,
-                        Flags.HANGING_ENTITY_MOB_DAMAGE,
-                        Flags.TNT_DAMAGE_HANGING_ENTITY, Flags.ENDER_CRYSTAL_DAMAGE_HANGING_ENTITY,
-                        Flags.FIREBALL_DAMAGE_HANGING_ENTITY,
                         Flags.CUSHION_MOB_DAMAGE, Flags.CUSHION_ENVIRONMENT_BREAK),
                 // One group for the remaining (non-creature) explosion sources: splitting block
                 // damage from entity damage made the same sources (TNT, ...) appear twice.
                 env("explosions", "Explosions", "Block and entity damage caused by TNT, end crystals, fireballs, fireworks, beds and respawn anchors.",
                         Material.TNT, "minecraft:blocks/block/tnt_side",
-                        // block damage
-                        Flags.TNT_EXPLODE, Flags.ENDER_CRYSTAL_EXPLODE, Flags.FIREBALL_EXPLODE,
-                        Flags.BED_EXPLODE, Flags.ANCHOR_EXPLODE,
-                        // entity damage
-                        Flags.TNT_DAMAGE_ENTITY, Flags.ENDER_CRYSTAL_DAMAGE_ENTITY,
-                        Flags.FIREBALL_DAMAGE_ENTITY, Flags.FIREWORK_DAMAGE_ENTITY),
-                env("fire", "Fire and Burning", "Fire spread, block burning and heat damage.",
-                        Material.FLINT_AND_STEEL, "minecraft:items/item/flint_and_steel",
-                        Flags.FIRE_SPREAD, Flags.BURN_BLOCK, Flags.BURN_ENTITY_FIRE, Flags.BURN_ENTITY_LAVA),
-                env("fluids", "Fluid Flow", "External water and lava flowing into a dominion.",
-                        Material.WATER_BUCKET, "minecraft:items/item/water_bucket",
-                        Flags.FLOW_IN_WATER, Flags.FLOW_IN_LAVA),
-                env("natural-changes", "Natural Changes", "Gravity, ice, snow, decay and natural block changes.",
+                        // one source per row: block damage, then damage to every entity
+                        Flags.TNT_EXPLODE, Flags.TNT_DAMAGE_ENTITY,
+                        Flags.ENDER_CRYSTAL_EXPLODE, Flags.ENDER_CRYSTAL_DAMAGE_ENTITY,
+                        Flags.FIREBALL_EXPLODE, Flags.FIREBALL_DAMAGE_ENTITY,
+                        Flags.BED_EXPLODE, Flags.BED_DAMAGE_ENTITY,
+                        Flags.ANCHOR_EXPLODE, Flags.ANCHOR_DAMAGE_ENTITY,
+                        Flags.FIREWORK_DAMAGE_ENTITY),
+                env("natural-changes", "Natural Changes",
+                        "Gravity, ice, snow, decay, fire, burning and natural block changes.",
                         Material.GRASS_BLOCK, "minecraft:blocks/block/grass_block_side",
                         Flags.GRAVITY_BLOCK, Flags.ICE_MELT, Flags.ICE_FORM_NATURAL, Flags.ICE_FORM_FROST_WALKER,
-                        Flags.SNOW_ACCUMULATION, Flags.SNOW_MELT, Flags.TRAMPLE, Flags.DECAY,
-                        Flags.NETHER_PORTAL_CREATE),
-                env("mechanisms", "External Mechanisms", "Hoppers, pistons and pressure-trigger behavior across dominion boundaries.",
+                        Flags.SNOW_ACCUMULATION, Flags.SNOW_MELT, Flags.DECAY,
+                        Flags.NETHER_PORTAL_CREATE,
+                        Flags.FIRE_SPREAD, Flags.BURN_BLOCK, Flags.BURN_ENTITY_FIRE, Flags.BURN_ENTITY_LAVA),
+                env("mechanisms", "External Mechanisms",
+                        "Hoppers, pressure plates, buttons, targets and wind-charge interactions across dominion boundaries.",
                         Material.REDSTONE, "minecraft:items/item/redstone",
-                        Flags.HOPPER_IN, Flags.HOPPER_OUTSIDE, Flags.PISTON_OUTSIDE, Flags.TRIG_PRESSURE_PROJ,
-                        Flags.TRIG_PRESSURE_MOB, Flags.TRIG_PRESSURE_DROP),
-                env("visuals", "Visuals and Border", "Border display and other dominion presentation settings.",
-                        Material.BEACON, "minecraft:blocks/block/beacon", Flags.SHOW_BORDER)
+                        Flags.HOPPER_IN, Flags.HOPPER_OUTSIDE, Flags.TRIG_PRESSURE_PROJ,
+                        Flags.TRIG_PRESSURE_MOB, Flags.TRIG_PRESSURE_DROP,
+                        Flags.BUTTON_PROJECTILE, Flags.TARGET_PROJECTILE,
+                        Flags.WIND_CHARGE_INTERACT),
+                env("visuals", "Visuals and Border",
+                        "Border display, vehicle boundary, external fluid flow and piston movement.",
+                        Material.BEACON, "minecraft:blocks/block/beacon",
+                        Flags.SHOW_BORDER, Flags.FLOW_IN_WATER, Flags.FLOW_IN_LAVA, Flags.PISTON_OUTSIDE,
+                        Flags.VEHICLE_BOUNDARY, Flags.ITEM_BOUNDARY, Flags.POTION_BOUNDARY)
         );
     }
 
@@ -314,7 +317,7 @@ public final class FlagGroups {
                         Flags.TRIDENT_LAUNCH, Flags.TRIDENT_HIT,
                         Flags.FIREBALL_LAUNCH, Flags.FIREBALL_HIT,
                         Flags.WIND_CHARGE_LAUNCH, Flags.WIND_CHARGE_HIT, Flags.WIND_CHARGE_EXPLODE,
-                        Flags.EGG, Flags.HOOK),
+                        Flags.EGG, Flags.HOOK, Flags.POTION),
                 pri("combat", "Combat", "Combat, raids and entity damage.",
                         Material.DIAMOND_SWORD, "minecraft:items/item/diamond_sword",
                         Flags.PVP, Flags.MONSTER_KILLING, Flags.ANIMAL_KILLING,

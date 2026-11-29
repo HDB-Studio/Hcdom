@@ -75,6 +75,22 @@ class V8SchemaIntegrityTest {
     }
 
     @Test
+    void skippedConstraintIsCreatedOnceTheDuplicatesAreCleaned() throws Exception {
+        insertDominion("dup");
+        insertDominion("dup");
+        new V8__SchemaIntegrity(DatabaseType.SQLITE).migrate(context);
+        assertFalse(indexExists("uk_dominion_name"));
+
+        try (Statement statement = connection.createStatement()) {
+            statement.execute("DELETE FROM dominion WHERE id = (SELECT MAX(id) FROM dominion)");
+        }
+        new V8__SchemaIntegrity(DatabaseType.SQLITE).migrate(context);
+
+        assertTrue(indexExists("uk_dominion_name"),
+                "the check must run again after the operator cleaned the data");
+    }
+
+    @Test
     void duplicateMembershipsSkipTheConstraint() throws Exception {
         try (Statement statement = connection.createStatement()) {
             statement.execute("INSERT INTO dominion_member (player_uuid, dom_id) VALUES ('u1', 1)");
@@ -85,6 +101,19 @@ class V8SchemaIntegrityTest {
 
         assertFalse(indexExists("uk_dominion_member_player_dom"));
         assertEquals(2, count("SELECT COUNT(*) FROM dominion_member"));
+    }
+
+    @Test
+    void nullRowsDoNotBlockTheConstraint() throws Exception {
+        try (Statement statement = connection.createStatement()) {
+            statement.execute("INSERT INTO dominion_member (player_uuid, dom_id) VALUES (NULL, 1)");
+            statement.execute("INSERT INTO dominion_member (player_uuid, dom_id) VALUES (NULL, 1)");
+        }
+
+        new V8__SchemaIntegrity(DatabaseType.SQLITE).migrate(context);
+
+        assertTrue(indexExists("uk_dominion_member_player_dom"),
+                "a unique index allows many NULL rows, so they are not duplicates");
     }
 
     @Test

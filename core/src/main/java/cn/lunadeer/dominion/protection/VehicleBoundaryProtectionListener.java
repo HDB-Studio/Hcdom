@@ -1,0 +1,208 @@
+package cn.lunadeer.dominion.protection;
+
+import cn.lunadeer.dominion.api.dtos.DominionDTO;
+import cn.lunadeer.dominion.api.dtos.flag.Flags;
+import cn.lunadeer.dominion.cache.CacheManager;
+import cn.lunadeer.dominion.utils.BoundaryGeometry;
+import cn.lunadeer.dominion.utils.XLogger;
+import cn.lunadeer.dominion.utils.scheduler.CancellableTask;
+import cn.lunadeer.dominion.utils.scheduler.Scheduler;
+import org.bukkit.Location;
+import org.bukkit.entity.Entity;
+import org.bukkit.entity.Vehicle;
+import org.bukkit.event.EventHandler;
+import org.bukkit.event.EventPriority;
+import org.bukkit.event.Listener;
+import org.bukkit.event.entity.EntitySpawnEvent;
+import org.bukkit.event.vehicle.VehicleCreateEvent;
+import org.bukkit.event.vehicle.VehicleEnterEvent;
+import org.bukkit.event.vehicle.VehicleMoveEvent;
+import org.bukkit.event.world.EntitiesLoadEvent;
+import org.bukkit.plugin.java.JavaPlugin;
+import org.bukkit.util.BoundingBox;
+import org.bukkit.util.Vector;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.UUID;
+import java.util.concurrent.ConcurrentHashMap;
+
+import static cn.lunadeer.dominion.utils.Misc.isPaper;
+
+/**
+ * Keeps vehicles outside dominions that deny {@link Flags#VEHICLE_BOUNDARY}.
+ * <p>
+ * Covers boats, chest boats, bamboo rafts, chest rafts and every minecart (including TNT
+ * minecarts), empty or with passengers. {@link VehicleMoveEvent} cannot be cancelled, so the
+ * vehicle is teleported back to the last allowed position; teleporting a vehicle keeps its
+ * passengers mounted, so the whole crew stays outside.
+ * <p>
+ * The event alone is not reliable for player-driven boats on every server fork, so a
+ * lightweight per-vehicle task samples the position every few ticks as well. The decision
+ * uses the vehicle's collision box: the box is shifted to the destination and sampled at its
+ * corners, edge midpoints and centre. Only entering is blocked.
+ */
+public class VehicleBoundaryProtectionListener implements Listener {
+
+    private static final int SAMPLE_PERIOD_TICKS = 2;
+    private static final int MAX_TRACKED = 512;
+
+    private final Map<UUID, Location> lastAllowed = new ConcurrentHashMap<>();
+    private final Set<UUID> tracked = ConcurrentHashMap.newKeySet();
+
+    public VehicleBoundaryProtectionListener(JavaPlugin plugin) {
+        plugin.getServer().getPluginManager().registerEvents(this, plugin);
+    }
+
+    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
+    public void onVehicleMove(VehicleMoveEvent event) {
+        if (!Flags.VEHICLE_BOUNDARY.getEnable()) {
+            return;
+        }
+        Vehicle vehicle = event.getVehicle();
+        startTracking(vehicle);
+        Location from = event.getFrom();
+        Location to = event.getTo();
+        if (vehicle == null || from == null || to == null
+                || from.getWorld() == null || from.getWorld() != to.getWorld()) {
+            return;
+        }
+        if (entersDeniedDominion(vehicle, from, to)) {
+            pushBack(vehicle, from);
+            lastAllowed.put(vehicle.getUniqueId(), from);
+        }
+    }
+
+    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
+    public void onVehicleCreate(VehicleCreateEvent event) {
+        startTracking(event.getVehicle());
+    }
+
+    /** A player mounting a boat or minecart guarantees tracking even if the fork fires no move event. */
+    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
+    public void onVehicleEnter(VehicleEnterEvent event) {
+        startTracking(event.getVehicle());
+    }
+
+    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
+    public void onEntitySpawn(EntitySpawnEvent event) {
+        if (event.getEntity() instanceof Vehicle vehicle) {
+            startTracking(vehicle);
+        }
+    }
+
+    /** Covers vehicles that already existed when the server or the chunk loaded. */
+    @EventHandler(priority = EventPriority.MONITOR)
+    public void onEntitiesLoad(EntitiesLoadEvent event) {
+        for (Entity entity : event.getEntities()) {
+            if (entity instanceof Vehicle vehicle) {
+                startTracking(vehicle);
+            }
+        }
+    }
+
+    private void startTracking(Vehicle vehicle) {
+        if (vehicle == null || !Flags.VEHICLE_BOUNDARY.getEnable()) {
+            return;
+        }
+        UUID id = vehicle.getUniqueId();
+        if (tracked.size() >= MAX_TRACKED || !tracked.add(id)) {
+            return;
+        }
+        lastAllowed.put(id, vehicle.getLocation());
+        XLogger.debug("Tracking vehicle {0} for boundary protection", vehicle.getType());
+        CancellableTask[] handle = new CancellableTask[1];
+        handle[0] = Scheduler.runEntityTaskRepeat(() -> {
+            if (!vehicle.isValid()) {
+                tracked.remove(id);
+                lastAllowed.remove(id);
+                if (handle[0] != null) {
+                    handle[0].cancel();
+                }
+                return;
+            }
+            Location current = vehicle.getLocation();
+            Location previous = lastAllowed.get(id);
+            if (previous == null || previous.getWorld() != current.getWorld()) {
+                lastAllowed.put(id, current);
+                return;
+            }
+            if (entersDeniedDominion(vehicle, previous, current)) {
+                pushBack(vehicle, previous);
+                return;
+            }
+            lastAllowed.put(id, current);
+        }, vehicle, 1, SAMPLE_PERIOD_TICKS);
+    }
+
+    private static void pushBack(Vehicle vehicle, Location safe) {
+        // Region threading (Folia) rejects the synchronous teleport: it must be the async one.
+        if (isPaper()) {
+            vehicle.teleportAsync(safe);
+        } else {
+            vehicle.teleport(safe);
+        }
+        vehicle.setVelocity(new Vector(0, 0, 0));
+        XLogger.debug("Blocked vehicle {0} at the dominion border", vehicle.getType());
+    }
+
+    private static boolean entersDeniedDominion(Vehicle vehicle, Location from, Location to) {
+        BoundingBox box = destinationBox(vehicle, to);
+        if (box == null) {
+            return false;
+        }
+        double dx = from.getX() - to.getX();
+        double dy = from.getY() - to.getY();
+        double dz = from.getZ() - to.getZ();
+        for (Location sample : samples(box, to)) {
+            DominionDTO dominion = CacheManager.instance.getDominion(sample);
+            if (dominion == null || dominion.getWorld() == null) {
+                continue;
+            }
+            if (dominion.getEnvFlagValue(Flags.VEHICLE_BOUNDARY)) {
+                continue;
+            }
+            Location previous = sample.clone().add(dx, dy, dz);
+            if (BoundaryGeometry.containsHorizontally(dominion.getCuboid(), previous)) {
+                continue;
+            }
+            if (BoundaryGeometry.containsHorizontally(dominion.getCuboid(), sample)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /** Collision box translated to the destination position. */
+    private static BoundingBox destinationBox(Vehicle vehicle, Location to) {
+        BoundingBox box = vehicle.getBoundingBox();
+        if (box == null) {
+            return null;
+        }
+        Location current = vehicle.getLocation();
+        return box.shift(to.getX() - current.getX(),
+                to.getY() - current.getY(),
+                to.getZ() - current.getZ());
+    }
+
+    /** Samples the horizontal footprint of the box at its centre height. */
+    private static List<Location> samples(BoundingBox box, Location worldLocation) {
+        double minX = box.getMinX(), maxX = box.getMaxX();
+        double minZ = box.getMinZ(), maxZ = box.getMaxZ();
+        double centerX = (minX + maxX) / 2.0;
+        double centerZ = (minZ + maxZ) / 2.0;
+        double y = box.getCenterY();
+        double[][] points = {
+                {minX, minZ}, {minX, maxZ}, {maxX, minZ}, {maxX, maxZ},
+                {centerX, minZ}, {centerX, maxZ}, {minX, centerZ}, {maxX, centerZ},
+                {centerX, centerZ}
+        };
+        List<Location> locations = new ArrayList<>(points.length);
+        for (double[] point : points) {
+            locations.add(new Location(worldLocation.getWorld(), point[0], y, point[1]));
+        }
+        return locations;
+    }
+}

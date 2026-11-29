@@ -89,7 +89,6 @@ class WorldWideFlagMigrationTest {
         assertFalse(migrated.getBoolean(Flags.VILLAGER_SPAWN_EGG.getConfigurationNameKey()));
         assertTrue(migrated.getBoolean(Flags.ENDER_MAN_SPAWN.getConfigurationNameKey()));
         assertTrue(migrated.getBoolean(Flags.ENDER_MAN_PICKUP_BLOCK.getConfigurationNameKey()));
-        assertTrue(migrated.getBoolean(Flags.ENDER_MAN_PLACE_BLOCK.getConfigurationNameKey()));
         assertFalse(migrated.getBoolean(Flags.BED_EXPLODE.getConfigurationNameKey()));
         assertFalse(migrated.getBoolean(Flags.ANCHOR_EXPLODE.getConfigurationNameKey()));
         assertFalse(migrated.getBoolean(Flags.BURN_BLOCK.getConfigurationNameKey()));

@@ -16,27 +16,25 @@ import java.util.Objects;
 import static cn.lunadeer.dominion.misc.Others.checkPrivilegeFlag;
 
 public class Move implements Listener {
-    @EventHandler(priority = EventPriority.LOWEST)
+    @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
     public void handler(PlayerMoveEvent event) {
-        if (event.isCancelled()) return;
         Location movedFrom = event.getFrom(), movedTo = event.getTo();
+        if (movedTo == null) return;
         if (Objects.equals(movedFrom.getWorld(), movedTo.getWorld())
                 && movedFrom.getBlockX() == movedTo.getBlockX()
                 && movedFrom.getBlockY() == movedTo.getBlockY()
                 && movedFrom.getBlockZ() == movedTo.getBlockZ()) return;
         Player player = event.getPlayer();
         DominionDTO dom = CacheManager.instance.getPlayerCurrentDominion(player);
-        if (!checkPrivilegeFlag(player.getLocation(), Flags.MOVE, player, null)) {
-            // Deny the movement first: if no safe spot can be found, the player must still
-            // not be allowed to walk into a dominion where MOVE is disabled.
-            event.setCancelled(true);
+        // Check the block the player is moving into, not the one they are leaving.
+        if (!checkPrivilegeFlag(movedTo, Flags.MOVE, player, event)) {
             // A denied world-wide MOVE flag does not have a dominion whose border we can
             // teleport the player outside of. In that case, keeping the event cancelled is
             // the whole fix.
             if (dom == null) {
                 return;
             }
-            Location to = player.getLocation();
+            Location to = movedTo.clone();
             int x1 = Math.abs(to.getBlockX() - dom.getCuboid().x1());
             int x2 = Math.abs(to.getBlockX() - dom.getCuboid().x2());
             int z1 = Math.abs(to.getBlockZ() - dom.getCuboid().z1());

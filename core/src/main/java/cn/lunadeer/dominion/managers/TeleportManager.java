@@ -37,6 +37,14 @@ import static cn.lunadeer.dominion.misc.Others.checkPrivilegeFlag;
 import static cn.lunadeer.dominion.utils.Misc.isPaper;
 import static cn.lunadeer.dominion.utils.SafeLocationFinder.findNearestSafeLocation;
 
+/**
+ * Handles cross-server and in-place dominion teleports.
+ * <p>
+ * {@code TELEPORT.enabled=false} in {@code permissions.yml} only hides the switch from the
+ * permission UI and makes {@link cn.lunadeer.dominion.misc.Others} treat it as allowed; it does
+ * not disable teleportation globally. Use the per-group limitation
+ * ({@code teleportation.enable}) when a server wants to turn teleportation off.
+ */
 public class TeleportManager implements Listener {
 
     public static class TeleportManagerText extends ConfigurationPart {
@@ -144,10 +152,6 @@ public class TeleportManager implements Listener {
             Notification.warn(player, Language.teleportManagerText.disabled);
             return null;
         }
-        if (!Flags.TELEPORT.getEnable()) {
-            Notification.warn(player, Language.teleportManagerText.disabled);
-            return null;
-        }
         if (!checkPrivilegeFlag(dominion, Flags.TELEPORT, player, null)) {
             return null;
         }
@@ -187,11 +191,8 @@ public class TeleportManager implements Listener {
             Notification.warn(player, Language.teleportManagerText.disabled);
             return false;
         }
-        // if tp flag is disabled, return too
-        if (!Flags.TELEPORT.getEnable()) {
-            Notification.warn(player, Language.teleportManagerText.disabled);
-            return false;
-        }
+        // A disabled TELEPORT switch is treated as allowed by checkPrivilegeFlag; only the
+        // dominion's own stored value (or the per-group limitation above) can deny it.
         if (!checkPrivilegeFlag(dominion, Flags.TELEPORT, player, null)) {
             return false;
         }

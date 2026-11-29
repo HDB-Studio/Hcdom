@@ -11,13 +11,17 @@ import org.bukkit.entity.Entity;
 import org.bukkit.entity.LivingEntity;
 import org.bukkit.entity.Monster;
 import org.bukkit.entity.Player;
+import org.bukkit.entity.Projectile;
 import org.bukkit.entity.Wither;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
 import org.bukkit.event.entity.CreatureSpawnEvent;
 import org.bukkit.event.entity.EntityDropItemEvent;
+import org.bukkit.event.entity.EntityInteractEvent;
 import org.bukkit.event.entity.EntityPickupItemEvent;
+import org.bukkit.event.entity.EntitySpawnEvent;
+import org.bukkit.event.entity.ProjectileLaunchEvent;
 import org.bukkit.plugin.java.JavaPlugin;
 import org.jetbrains.annotations.Nullable;
 
@@ -38,9 +42,21 @@ public class CreatureProtectionListener implements Listener {
     @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
     public void onCreatureSpawn(CreatureSpawnEvent event) {
         LivingEntity entity = event.getEntity();
-        EnvFlag flag = spawnFlag(entity, event.getSpawnReason().name());
+        String reason = event.getSpawnReason().name();
+        // The spawner switch is a master gate: disabling it stops every spawner in the
+        // dominion, including creatures that have no dedicated spawn switch.
+        if (isSpawnerReason(reason)) {
+            ProtectionSupport.denyEnvironment(entity.getLocation(), Flags.SPAWNER_SPAWN, event);
+            if (event.isCancelled()) return;
+        }
+        EnvFlag flag = spawnFlag(entity, reason);
         if (flag == null) return;
         ProtectionSupport.denyEnvironment(entity.getLocation(), flag, event);
+    }
+
+    /** Returns whether the spawn reason comes from a normal or trial spawner block. */
+    static boolean isSpawnerReason(String spawnReason) {
+        return "SPAWNER".equals(spawnReason) || "TRIAL_SPAWNER".equals(spawnReason);
     }
 
     @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
@@ -55,6 +71,56 @@ public class CreatureProtectionListener implements Listener {
         Entity entity = event.getEntity();
         if (entity instanceof Player) return;
         ProtectionSupport.denyEnvironment(entity.getLocation(), Flags.MOB_DROP_ITEM, event);
+    }
+
+    /**
+     * Guards projectiles launched by non-player creatures.
+     * <p>
+     * A breeze wind charge has its own switch, which wins over the generic mob projectile
+     * switch; every other creature projectile uses {@code mob_projectile}.
+     */
+    @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
+    public void onProjectileLaunch(ProjectileLaunchEvent event) {
+        Projectile projectile = event.getEntity();
+        if (!(projectile.getShooter() instanceof LivingEntity shooter) || shooter instanceof Player) {
+            return;
+        }
+        String projectileType = projectile.getType().name();
+        String shooterType = shooter.getType().name();
+        ProtectionSupport.denyEnvironment(projectile.getLocation(),
+                projectileLaunchFlag(projectileType, shooterType), event);
+    }
+
+    /**
+     * Returns the switch guarding a non-player projectile launch.
+     * <p>
+     * A breeze wind charge has its own switch, which wins over the generic mob projectile
+     * switch; every other creature projectile uses {@code mob_projectile}.
+     */
+    static @Nullable EnvFlag projectileLaunchFlag(String projectileType, String shooterType) {
+        if ("BREEZE_WIND_CHARGE".equals(projectileType)
+                || ("WIND_CHARGE".equals(projectileType) && "BREEZE".equals(shooterType))) {
+            return Flags.BREEZE_SHOOT_WIND_CHARGE;
+        }
+        return Flags.MOB_PROJECTILE;
+    }
+
+    /** Guards copper golems interacting with containers. */
+    @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
+    public void onCopperGolemInteract(EntityInteractEvent event) {
+        if (!"COPPER_GOLEM".equals(event.getEntity().getType().name())) {
+            return;
+        }
+        ProtectionSupport.denyEnvironment(event.getBlock().getLocation(), Flags.COPPER_GOLEM_CHEST, event);
+    }
+
+    /** Guards ominous item spawner entities. */
+    @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
+    public void onOminousSpawn(EntitySpawnEvent event) {
+        if (!"OMINOUS_ITEM_SPAWNER".equals(event.getEntity().getType().name())) {
+            return;
+        }
+        ProtectionSupport.denyEnvironment(event.getLocation(), Flags.OMINOUS_SPAWN, event);
     }
 
     /**
@@ -73,11 +139,12 @@ public class CreatureProtectionListener implements Listener {
         boolean villager = entity instanceof AbstractVillager;
         boolean monster = entity instanceof Monster;
         if (!animal && !villager && !monster) return null;
-        // Spawners ("SPAWNER", "TRIAL_SPAWNER") are intentionally unrestricted, so they
-        // are missing from this switch and fall through to the default branch.
+        // Spawner-driven spawns follow the same per-creature switch as natural spawning;
+        // the separate spawner master switch is checked before this mapping runs.
         return switch (spawnReason) {
             case "NATURAL", "JOCKEY", "CHUNK_GEN", "LIGHTNING", "PATROL", "RAID",
-                 "VILLAGE_INVASION", "VILLAGE_DEFENSE", "REINFORCEMENTS" ->
+                 "VILLAGE_INVASION", "VILLAGE_DEFENSE", "REINFORCEMENTS",
+                 "SPAWNER", "TRIAL_SPAWNER" ->
                     enderman ? Flags.ENDER_MAN_SPAWN
                             : animal ? Flags.ANIMAL_SPAWN
                             : villager ? Flags.VILLAGER_SPAWN : Flags.MONSTER_SPAWN;

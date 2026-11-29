@@ -16,16 +16,16 @@ flags:
     description: 是否允许火、支撑变化、活塞及非玩家非生物来源的弹射物移除坐垫。已识别的爆炸由对应权限控制；不覆盖雷击。
   animal_spawn:
     display-name: 动物生成
-    description: 是否允许通过自然或世界机制生成动物（不包括繁殖和刷怪蛋）。
+    description: 是否允许动物自然生成或由刷怪笼生成（不包括繁殖和刷怪蛋）。
   animal_move:
     display-name: 动物移动
     description: 是否允许动物在领地内移动。
   villager_spawn:
     display-name: 村民生成
-    description: 是否允许通过自然或世界机制生成村民（不包括繁殖和刷怪蛋）。
+    description: 是否允许村民自然生成或由刷怪笼生成（不包括繁殖和刷怪蛋）。
   monster_spawn:
     display-name: 怪物生成
-    description: 是否允许通过自然或世界机制生成怪物（不包括末影人、凋灵与末影龙）。
+    description: 是否允许怪物自然生成或由刷怪笼生成（末影人、凋灵与末影龙另有开关）。
   monster_move:
     display-name: 怪物移动
     description: 是否允许怪物在领地内移动。
@@ -39,7 +39,7 @@ flags:
     display-name: 雪傀儡积雪
     description: 是否允许雪傀儡在地面留下积雪。
   ender_man:
-    display-name: 末影人方块移动
+    display-name: 末影人移动方块
     description: 是否允许末影人拾取或放置方块。
   tnt_explode:
     display-name: TNT 破坏方块
@@ -50,6 +50,12 @@ flags:
   dragon_spawn:
     display-name: 末影龙生成
     description: 是否允许末影龙生成（独立于怪物生成开关）。
+  spawner_spawn:
+    display-name: 刷怪笼生成
+    description: 关闭后完全停止领地内所有刷怪笼（含试炼刷怪笼）的生成；开启后仍按对应生物类型的生成开关判定。
+  ominous_spawn:
+    display-name: 不祥之物生成
+    description: 是否允许不祥物品生成器在领地内生成不祥物品。
   creeper_explode:
     display-name: 苦力怕爆炸
     description: 是否允许苦力怕爆炸破坏方块、伤害实体与装饰实体。
@@ -58,7 +64,7 @@ flags:
     description: 是否允许末影龙破坏方块。
   nether_portal_create:
     display-name: 阻止下界传送
-    description: 目标锚点位于领地内且目标位置没有现成传送门时，阻止传送；已有目标传送门不受影响。
+    description: 目标锚点位于领地内且目标位置没有现成传送门时，阻止传送并阻止在目标位置生成新传送门；已有目标传送门不受影响。
   fire_spread:
     display-name: 火焰蔓延
     description: 阻止火焰在领地内蔓延。
@@ -74,6 +80,18 @@ flags:
   gravity_block:
     display-name: 掉落方块
     description: 是否允许受重力影响的方块在领地内下落（关闭后会变为掉落物）。
+  potion:
+    display-name: 使用药水
+    description: 是否允许饮用、投掷喷溅药水与滞留药水。
+  vehicle_boundary:
+    display-name: 载具边界
+    description: 是否允许船、箱船、竹筏、箱筏与各类矿车（含 TNT 矿车）穿越领地边界；关闭后载具与乘客会被挡在领地外。
+  item_boundary:
+    display-name: 掉落物与投射物边界
+    description: 是否允许掉落物与投射物穿越领地边界；关闭后会被挡回领地外。
+  potion_boundary:
+    display-name: 药水边界
+    description: 是否允许喷溅/滞留药水穿越领地边界或影响领地内实体；关闭后喷溅效果会被清除、滞留药水云会被移出领地。
   ice_melt:
     display-name: 冰融化
     description: 是否允许冰融化。
@@ -86,9 +104,6 @@ flags:
   snow_melt:
     display-name: 积雪融化
     description: 是否允许积雪融化。
-  trample:
-    display-name: 玩家踩踏耕地
-    description: 是否允许玩家踩踏耕地。
   decay:
     display-name: 树叶腐烂
     description: 是否允许树叶腐烂。
@@ -110,12 +125,21 @@ flags:
   trig_pressure_drop:
     display-name: 压力板（掉落物）
     description: 掉落物是否可以触发压力板。
+  button_projectile:
+    display-name: 按钮（投射物）
+    description: 是否允许投射物按按钮；关闭后投射物无法触发按钮。
+  target_projectile:
+    display-name: 标靶（投射物）
+    description: 是否允许箭、三叉戟、雪球、鸡蛋、末影珍珠、附魔之瓶、喷溅/滞留药水、火焰弹、烟花火箭、羊驼唾沫、末影之眼或鞘翅撞击启动标靶。
+  breeze_wind_charge_interact:
+    display-name: 旋风人风弹互动
+    description: 是否允许旋风人发射的风弹触发按钮、门、拉杆与压力板。
+  wind_charge_interact:
+    display-name: 风弹互动
+    description: 是否允许任意风弹触发按钮、门、拉杆与压力板。
   armor_stand_mob_damage:
-    display-name: 生物伤害盔甲架
-    description: 非玩家实体是否可以伤害盔甲架。
-  hanging_entity_mob_damage:
-    display-name: 生物伤害悬挂实体
-    description: 非玩家实体是否可以伤害悬挂实体。
+    display-name: 生物破坏实体
+    description: 非玩家生物及其投射物是否可以伤害盔甲架、悬挂实体、展示实体与载具。
   armor_stand_explosion_damage:
     display-name: 爆炸伤害盔甲架
     description: 爆炸是否可以伤害盔甲架。
@@ -125,6 +149,24 @@ flags:
   mob_drop_item:
     display-name: 生物掉落物品
     description: 生物被击杀时是否掉落物品。
+  mob_break_crops:
+    display-name: 生物破坏农作物
+    description: 是否允许兔子、劫掠兽等非玩家生物破坏农作物。
+  copper_golem_chest:
+    display-name: 铜傀儡翻箱子
+    description: 是否允许铜傀儡与领地内的容器互动。
+  breeze_shoot_wind_charge:
+    display-name: 旋风人投掷风弹
+    description: 是否允许旋风人在领地内发射风弹。
+  silverfish_infest_block:
+    display-name: 蠹虫转化方块
+    description: 是否允许蠹虫进入并转化方块。
+  ravager_break_block:
+    display-name: 劫掠兽破坏
+    description: 是否允许劫掠兽破坏方块与农作物。
+  mob_projectile:
+    display-name: 生物弹射物
+    description: 是否允许非玩家生物在领地内发射弹射物。
   show_border:
     display-name: 显示边界
     description: 玩家进入时显示领地边界。
@@ -352,25 +394,22 @@ flags:
     description: 是否允许末影人传送。
   tnt_damage_entity:
     display-name: TNT 伤害实体
-    description: 是否允许 TNT 爆炸伤害盔甲架和悬挂实体以外的实体。
-  wither_explode:
-    display-name: 凋灵爆炸
-    description: 是否允许凋灵爆炸（生成爆炸与凋灵之首）破坏方块、伤害实体与装饰实体。
+    description: 是否允许 TNT 爆炸伤害实体，包含悬挂实体与盔甲架。
   wither_break_block:
     display-name: 凋灵破坏方块
-    description: 是否允许受伤的凋灵破坏方块。
+    description: 是否允许凋灵破坏方块、爆炸伤害实体与装饰实体。
   ender_crystal_explode:
     display-name: 末影水晶破坏方块
     description: 是否允许末影水晶爆炸破坏方块。
   ender_crystal_damage_entity:
     display-name: 末影水晶伤害实体
-    description: 是否允许末影水晶爆炸伤害盔甲架和悬挂实体以外的实体。
+    description: 是否允许末影水晶爆炸伤害实体，包含悬挂实体与盔甲架。
   fireball_explode:
     display-name: 火球破坏方块
     description: 是否允许火球爆炸破坏方块。
   fireball_damage_entity:
     display-name: 火球伤害实体
-    description: 是否允许火球爆炸伤害盔甲架和悬挂实体以外的实体。
+    description: 是否允许火球爆炸伤害实体，包含悬挂实体与盔甲架。
   firework_damage_entity:
     display-name: 烟花伤害实体
     description: 是否允许烟花伤害领地内的实体。关闭后仍保留烟花视觉效果。
@@ -378,8 +417,8 @@ flags:
     display-name: 床与重生锚爆炸
     description: 是否允许床和重生锚爆炸破坏方块。
   mob_trample:
-    display-name: 生物踩踏耕地
-    description: 是否允许非玩家实体踩踏耕地。
+    display-name: 踩踏耕地
+    description: 是否允许玩家或非玩家实体踩踏耕地。
   place_liquid:
     display-name: 放置液体
     description: 是否可以放置水和岩浆。
@@ -420,17 +459,23 @@ flags:
     display-name: 使用风弹
     description: 是否可以发射风弹。
   ender_man_pickup_block:
-    display-name: 末影人拾取方块
-    description: 是否允许末影人拾取方块。
-  ender_man_place_block:
-    display-name: 末影人放置方块
-    description: 是否允许末影人放置方块。
+    display-name: 末影人移动方块
+    description: 是否允许末影人拾取或放置方块。
+  ghast_damage:
+    display-name: 恶魂破坏
+    description: 是否允许恶魂火球破坏方块、伤害实体与装饰实体。
   bed_explode:
     display-name: 床爆炸破坏方块
     description: 是否允许床爆炸破坏领地内的方块，包括来自领地外的爆炸。
+  bed_damage_entity:
+    display-name: 床爆炸伤害实体
+    description: 是否允许床爆炸伤害领地内的实体。
   anchor_explode:
     display-name: 重生锚爆炸破坏方块
     description: 是否允许重生锚爆炸破坏领地内的方块，包括来自领地外的爆炸。
+  anchor_damage_entity:
+    display-name: 重生锚爆炸伤害实体
+    description: 是否允许重生锚爆炸伤害领地内的实体。
   burn_entity_fire:
     display-name: 实体燃烧（火焰）
     description: 是否允许非玩家实体燃烧或受到火焰伤害。
@@ -449,24 +494,6 @@ flags:
   ice_form_frost_walker:
     display-name: 冰霜行者结冰
     description: 是否允许冰霜行者生成冰。
-  tnt_damage_armor_stand:
-    display-name: TNT 伤害盔甲架
-    description: 是否允许 TNT 爆炸伤害盔甲架。
-  tnt_damage_hanging_entity:
-    display-name: TNT 伤害悬挂实体
-    description: 是否允许 TNT 爆炸伤害悬挂实体。
-  ender_crystal_damage_armor_stand:
-    display-name: 末影水晶伤害盔甲架
-    description: 是否允许末影水晶爆炸伤害盔甲架。
-  ender_crystal_damage_hanging_entity:
-    display-name: 末影水晶伤害悬挂实体
-    description: 是否允许末影水晶爆炸伤害悬挂实体。
-  fireball_damage_armor_stand:
-    display-name: 火球伤害盔甲架
-    description: 是否允许火球爆炸伤害盔甲架。
-  fireball_damage_hanging_entity:
-    display-name: 火球伤害悬挂实体
-    description: 是否允许火球爆炸伤害悬挂实体。
   place_flower_pot_content:
     display-name: 放置花盆内容物
     description: 是否可以将花和其他内容物放入花盆。
@@ -522,37 +549,31 @@ flag-groups:
   environment:
     spawning:
       display-name: 生物生成与繁殖
-      description: 自然生成、刷怪蛋与繁殖；刷怪笼生成不受限制。
+      description: 自然生成、刷怪笼生成、不祥之物生成、刷怪蛋与繁殖。
     movement:
       display-name: 生物移动与踩踏
       description: 生物移动、末影人传送与踩踏农田。
     block-changes:
       display-name: 生物破坏
-      description: 生物改变方块，以及苦力怕与凋灵造成的爆炸破坏。
+      description: 生物改变方块、破坏农作物与容器、发射弹射物，以及恶魂、苦力怕与凋灵造成的爆炸破坏。
     creature-items:
       display-name: 生物伤害与物品
-      description: 怪物伤害玩家、生物掉落物品与悦灵拾取物品。
+      description: 怪物伤害玩家与生物掉落物品。
     decorations:
       display-name: 实体
-      description: 生物、爆炸与环境对盔甲架、悬挂实体及坐垫的破坏。
+      description: 生物与环境对坐垫的破坏。
     explosions:
       display-name: 爆炸破坏
-      description: TNT、末影水晶、火球、烟花、床与重生锚对方块与实体的破坏。
-    fire:
-      display-name: 火焰与燃烧
-      description: 火焰蔓延、方块燃烧与高温伤害。
-    fluids:
-      display-name: 液体流动
-      description: 外部水和岩浆流入领地。
+      description: TNT、末影水晶、火球、烟花、床与重生锚对方块、实体及装饰实体的破坏。
     natural-changes:
       display-name: 自然变化
-      description: 重力、结冰、积雪、腐烂与自然方块变化。
+      description: 重力、结冰、积雪、腐烂、火焰与自然方块变化。
     mechanisms:
       display-name: 外部机械与触发
-      description: 领地边界外的漏斗、活塞及压力触发行为。
+      description: 领地边界外的漏斗、活塞、压力板、按钮、标靶与风弹互动行为。
     visuals:
       display-name: 界面与边界
-      description: 领地边界显示。
+      description: 领地边界显示与外部液体流动。
   privilege:
     administration:
       display-name: 管理
@@ -659,6 +680,8 @@ converts-text:
   world-not-exist: 世界（{0}）不存在。
   unknown-env-flag: '未知环境权限：{0}。'
   unknown-pre-flag: '未知权限标记：{0}。'
+  disabled-env-flag: '环境权限（{0}）已停用，无法通过指令修改。'
+  disabled-pre-flag: '权限标记（{0}）已停用，无法通过指令修改。'
   unknown-dominion: '未知领地：{0}。'
   invalid-number-format: '参数数量无效：{0}。'
   invalid-boolean-format: '参数布尔值无效：{0}，应为 true 或 false。'
@@ -888,6 +911,26 @@ dominion-create-command-text:
 dominion-flag-command-text:
   set-env-description: 设置领地环境权限。
   set-guest-description: 设置领地访客权限。
+permission-node-command-text:
+  command-description: 查看或修改权限开关。
+  usage: 用法：/hcdom pnode info <节点> | set <节点> <enabled|default> <true|false> | force <节点> <true|false> confirm | stats
+  example: 示例：/hcdom pnode set wind_charge_launch default true
+  info-format: '&e{0} &f开放=&a{1} &f默认=&b{2} &7{3}/{4} &7第 {5} 行'
+  stats-format: 节点 {0}：显示 {1} / 隐藏 {2}（environment {3}/{4}，privilege {5}/{6}）
+  unknown-node: 未知节点：{0}，可尝试：{1}
+  not-declared: '{0} 未在 permissions.yml 中声明，无法修改。'
+  unknown-field: 字段必须是 enabled 或 default。
+  invalid-value: 值必须是 true 或 false。
+  unchanged: '{0}.{1} 已经是 {2}。'
+  set-success: '已更新 {0}.{1}：{2} -> {3}'
+  enabled-warning: 注意：enabled=false 会隐藏该开关并取消其限制。
+  confirm-required: 该操作会改写所有领地、模板、成员分组与世界默认，请在末尾添加 confirm。
+  admin-warning: 警告：正在强制修改 admin 节点。
+  force-started: 正在写入 {0}={1} ...
+  force-success: '已强制 {0}={1}：dominion={2} member={3} group={4} template={5} world={6}'
+  force-no-change: '{0} 在所有目标中已经是 {1}，无变化。'
+  force-partial: '数据库已更新，但世界文件写入失败：{0}'
+  failed: '操作失败：{0}'
 group-command-text:
   create-group-description: 在领地中创建新分组。
   delete-group-description: 从领地中删除分组。

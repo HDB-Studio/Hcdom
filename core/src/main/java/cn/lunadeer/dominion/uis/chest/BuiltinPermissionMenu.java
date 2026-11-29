@@ -212,6 +212,9 @@ final class BuiltinPermissionMenu extends AbstractBuiltinMenu {
         values.put("description", flag.getDescription());
         values.put("state", TextRenderer.formatted(
                 state ? config.text("common.enabled") : config.text("common.disabled")));
+        boolean fallback = Boolean.TRUE.equals(flag.getDefaultValue());
+        values.put("default", config.text(fallback
+                ? "common.default-enabled" : "common.default-disabled"));
         if (operator) {
             values.put("config-id", flag.getFlagName());
             values.put("config-range", PermissionSourceIndex.option(flag.getFlagName())

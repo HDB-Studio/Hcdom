@@ -17,7 +17,6 @@ import cn.lunadeer.dominion.events.dominion.modify.*;
 import cn.lunadeer.dominion.misc.DominionException;
 import cn.lunadeer.dominion.providers.DominionProvider;
 import cn.lunadeer.dominion.utils.Notification;
-import cn.lunadeer.dominion.utils.BorderRenderUtil;
 import cn.lunadeer.dominion.utils.XLogger;
 import cn.lunadeer.dominion.utils.configuration.ConfigurationPart;
 import org.bukkit.Color;
@@ -169,7 +168,8 @@ public class DominionProviderHandler extends DominionProvider {
                     }
                 }
                 EconomyLedger.attachDominion(operationId, inserted.getId());
-                BorderRenderUtil.showAreaBorder(event.getOperator(), inserted);
+                // The gold creation preview is drawn by BoundaryEffectListener after the
+                // event future completes, so the operator sees the actual saved bounds.
                 Notification.info(event.getOperator(), Language.dominionProviderHandlerText.createSuccess, event.getName());
                 return inserted;
             } catch (Exception e) {
@@ -291,7 +291,8 @@ public class DominionProviderHandler extends DominionProvider {
                         }
                         throw resizeFailure;
                     }
-                    BorderRenderUtil.showAreaBorder(event.getOperator(), event.getDominion());
+                    // The gold/red resize preview is drawn by BoundaryEffectListener once the
+                    // future completes, using the changed strip.
                     if (expand) {
                         Notification.info(event.getOperator(), Language.dominionProviderHandlerText.expandSuccess, current.getName());
                     } else {

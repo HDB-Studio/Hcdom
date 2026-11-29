@@ -38,13 +38,20 @@ public class EconomyOperationRepository extends RepositorySupport {
         });
     }
 
-    public static void updateStatus(String operationId, String status, String detail) throws SQLException {
-        sql((session, mapper) -> {
+    /**
+     * Atomically moves a row from one status to another.
+     *
+     * @return the number of updated rows; {@code 0} when the row is no longer in
+     *         {@code fromStatus} and the transition must not be performed
+     */
+    public static int transitionStatus(String operationId, String fromStatus, String toStatus,
+                                       String detail) throws SQLException {
+        return sql((session, mapper) -> {
             Map<String, Object> values = new LinkedHashMap<>();
-            values.put(ECO_STATUS, status);
+            values.put(ECO_STATUS, toStatus);
             values.put(ECO_DETAIL, detail);
-            mapper.updateColumns(identifier(ECONOMY_OPERATION), ECO_OPERATION_ID, operationId, values);
-            return null;
+            return mapper.updateColumnsWhere(identifier(ECONOMY_OPERATION), ECO_OPERATION_ID, operationId,
+                    values, ECO_STATUS, fromStatus);
         });
     }
 

@@ -34,7 +34,7 @@ titles:
   my-dominions: 我的领地
   copy-source: 选择复制来源
   environment-flags: 环境设置 · {dominion}
-  guest-flags: 访客权限 · {dominion}
+  guest-flags: 玩家权限 · {dominion}
   member-flags: 成员权限
   group-flags: 权限组权限
   template-flags: 模板权限 · {template}
@@ -76,6 +76,8 @@ confirm:
 common:
   enabled: <green>已启用
   disabled: <red>已禁用
+  default-enabled: 已启用
+  default-disabled: 已禁用
   all-enabled: <green>全部启用
   all-disabled: <red>全部禁用
   mixed: <yellow>部分启用
@@ -510,6 +512,7 @@ menus:
         name: <white>{flag}
         lore:
           - '<gray>状态：{state}'
+          - '<gray>默认状态：{default}'
           - <gray>{description}
           - ''
           - <yellow>点击切换。
@@ -517,6 +520,7 @@ menus:
         name: <white>{flag}
         lore:
           - '<gray>状态：{state}'
+          - '<gray>默认状态：{default}'
           - <gray>{description}
           - ''
           - <yellow>点击切换。
@@ -787,7 +791,7 @@ menus:
         name: <green>环境设置
         lore: []
       guest:
-        name: <yellow>访客权限
+        name: <yellow>玩家权限
         lore: []
       member:
         name: <aqua>成员

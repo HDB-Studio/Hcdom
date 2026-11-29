@@ -10,6 +10,7 @@ public class InitCommands {
         new AdministratorCommand();
         new DominionCreateCommand();
         new DominionFlagCommand();
+        new PermissionNodeCommand();
         new DominionOperateCommand();
         new GroupCommand();
         new MemberCommand();

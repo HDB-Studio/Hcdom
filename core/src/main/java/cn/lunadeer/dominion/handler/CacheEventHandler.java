@@ -1,7 +1,5 @@
 package cn.lunadeer.dominion.handler;
 
-import cn.lunadeer.dominion.api.dtos.DominionDTO;
-import cn.lunadeer.dominion.api.dtos.flag.Flags;
 import cn.lunadeer.dominion.cache.CacheManager;
 import cn.lunadeer.dominion.configuration.Configuration;
 import cn.lunadeer.dominion.events.PlayerCrossDominionBorderEvent;
@@ -9,7 +7,6 @@ import cn.lunadeer.dominion.events.PlayerMoveInDominionEvent;
 import cn.lunadeer.dominion.events.PlayerMoveOutDominionEvent;
 import cn.lunadeer.dominion.managers.PlayerSkinRefreshManager;
 import cn.lunadeer.dominion.utils.MessageDisplay;
-import cn.lunadeer.dominion.utils.BorderRenderUtil;
 import cn.lunadeer.dominion.utils.XLogger;
 import cn.lunadeer.dominion.utils.scheduler.Scheduler;
 import org.bukkit.entity.Player;
@@ -36,10 +33,8 @@ public class CacheEventHandler implements Listener {
                 )
         );
         playBorderSound(event.getPlayer(), Configuration.pluginMessage.enterSound);
-        // show crossing effect (particle ripple on border plane)
-        if (isBorderShown(event.getDominion())) {
-            BorderRenderUtil.showCrossingEffect(event.getPlayer(), event.getDominion());
-        }
+        // The boundary particles are drawn by BoundaryEffectListener so the frame and the
+        // show_border ring share one implementation.
     }
 
     @EventHandler
@@ -57,19 +52,7 @@ public class CacheEventHandler implements Listener {
                 )
         );
         playBorderSound(event.getPlayer(), Configuration.pluginMessage.leaveSound);
-        // show crossing effect (particle ripple on border plane)
-        if (isBorderShown(event.getDominion())) {
-            BorderRenderUtil.showCrossingEffect(event.getPlayer(), event.getDominion());
-        }
-    }
-
-    /**
-     * Reads the border display flag with the flag's default applied when the dominion
-     * has no stored value (older dominions never persisted this flag).
-     */
-    private static boolean isBorderShown(DominionDTO dominion) {
-        Boolean stored = dominion.getEnvironmentFlagValue().get(Flags.SHOW_BORDER);
-        return stored == null ? Flags.SHOW_BORDER.getDefaultValue() : stored;
+        // The boundary particles are drawn by BoundaryEffectListener.
     }
 
     private static void playBorderSound(Player player, String soundKey) {
