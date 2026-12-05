@@ -1,9 +1,12 @@
 package cn.lunadeer.dominion.protection;
 
+import cn.lunadeer.dominion.api.dtos.CuboidDTO;
 import cn.lunadeer.dominion.api.dtos.DominionDTO;
 import cn.lunadeer.dominion.api.dtos.flag.Flags;
 import cn.lunadeer.dominion.cache.CacheManager;
 import cn.lunadeer.dominion.utils.BoundaryGeometry;
+import cn.lunadeer.dominion.utils.BoundaryGeometry.BoundaryFace;
+import cn.lunadeer.dominion.utils.BoundaryGeometry.EntryIntersection;
 import cn.lunadeer.dominion.utils.XLogger;
 import cn.lunadeer.dominion.utils.scheduler.CancellableTask;
 import cn.lunadeer.dominion.utils.scheduler.Scheduler;
@@ -15,6 +18,7 @@ import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
 import org.bukkit.event.entity.EntitySpawnEvent;
 import org.bukkit.event.vehicle.VehicleCreateEvent;
+import org.bukkit.event.vehicle.VehicleDestroyEvent;
 import org.bukkit.event.vehicle.VehicleEnterEvent;
 import org.bukkit.event.vehicle.VehicleMoveEvent;
 import org.bukkit.event.world.EntitiesLoadEvent;
@@ -23,8 +27,6 @@ import org.bukkit.util.BoundingBox;
 import org.bukkit.util.Vector;
 import org.jetbrains.annotations.Nullable;
 
-import java.util.ArrayList;
-import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
@@ -35,265 +37,327 @@ import static cn.lunadeer.dominion.utils.Misc.isPaper;
 /**
  * Keeps vehicles outside dominions that deny {@link Flags#VEHICLE_BOUNDARY}.
  * <p>
- * Covers boats, chest boats, bamboo rafts, chest rafts and every minecart (including TNT
- * minecarts), empty or with passengers. {@link VehicleMoveEvent} cannot be cancelled, so the
- * vehicle is clamped on the border face instead of being sent back to the previous position;
- * teleporting a vehicle keeps its passengers mounted, so the whole crew stays outside.
- * <p>
- * The event alone is not reliable for player-driven boats on every server fork, so a
- * lightweight per-vehicle task samples the position every few ticks as well. The decision
- * uses the vehicle's collision box: the box is shifted to the destination and sampled at its
- * corners, edge midpoints and centre. Only entering is blocked.
+ * The implementation follows the reference MoonHades addon: a swept footprint entry test
+ * (Minkowski-expanded X/Z box with a slab clip), an outside point on the exact entered face,
+ * inward velocity components stopped while tangential velocity is kept, and a
+ * {@code returningToBoundary} guard so a rejected teleport cannot loop. A stationary recheck
+ * every 20 ticks catches flag changes and dismounts. Teleporting the vehicle keeps its
+ * passengers mounted.
  */
 public class VehicleBoundaryProtectionListener implements Listener {
 
-    private static final int SAMPLE_PERIOD_TICKS = 2;
+    private static final long CHECK_PERIOD_TICKS = 1L;
+    private static final int STATIONARY_RECHECK_TICKS = 20;
+    private static final double OUTSIDE_EPSILON = 1.0E-4;
     private static final int MAX_TRACKED = 512;
-    /** How far outside the border a clamped vehicle is kept, so it is never "inside". */
-    private static final double CLAMP_MARGIN = 0.05;
-    /** While a vehicle keeps pushing into a denied border, keep it blocked for this long. */
-    private static final long BLOCK_WINDOW_MILLIS = 1000L;
 
-    private final Map<UUID, Location> lastAllowed = new ConcurrentHashMap<>();
-    private final Set<UUID> tracked = ConcurrentHashMap.newKeySet();
-    private final Map<UUID, Long> blockedUntil = new ConcurrentHashMap<>();
+    private final Map<UUID, TrackingState> tracked = new ConcurrentHashMap<>();
 
     public VehicleBoundaryProtectionListener(JavaPlugin plugin) {
         plugin.getServer().getPluginManager().registerEvents(this, plugin);
     }
 
-    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
+    @EventHandler(priority = EventPriority.HIGHEST)
     public void onVehicleMove(VehicleMoveEvent event) {
         if (!Flags.VEHICLE_BOUNDARY.getEnable()) {
             return;
         }
         Vehicle vehicle = event.getVehicle();
-        startTracking(vehicle);
         Location from = event.getFrom();
         Location to = event.getTo();
-        if (vehicle == null || from == null || to == null
-                || from.getWorld() == null || from.getWorld() != to.getWorld()) {
+        if (vehicle == null || from == null || to == null) {
             return;
         }
-        DominionDTO crossing = blockingDominion(vehicle, from, to);
+        TrackingState state = track(vehicle, from);
+        if (state == null || state.returningToBoundary) {
+            return;
+        }
+        DeniedCrossing crossing = firstDeniedCrossing(vehicle, from, to);
         if (crossing != null) {
-            Location clamped = clampAtBorder(vehicle, from, to, crossing);
-            pushBack(vehicle, clamped);
-            lastAllowed.put(vehicle.getUniqueId(), clamped);
-            blockedUntil.put(vehicle.getUniqueId(), System.currentTimeMillis() + BLOCK_WINDOW_MILLIS);
+            blockEntry(vehicle, state, crossing);
         }
     }
 
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
     public void onVehicleCreate(VehicleCreateEvent event) {
-        startTracking(event.getVehicle());
+        track(event.getVehicle(), event.getVehicle().getLocation());
     }
 
-    /** A player mounting a boat or minecart guarantees tracking even if the fork fires no move event. */
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
     public void onVehicleEnter(VehicleEnterEvent event) {
-        startTracking(event.getVehicle());
+        track(event.getVehicle(), event.getVehicle().getLocation());
     }
 
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
     public void onEntitySpawn(EntitySpawnEvent event) {
         if (event.getEntity() instanceof Vehicle vehicle) {
-            startTracking(vehicle);
+            track(vehicle, vehicle.getLocation());
         }
     }
 
-    /** Covers vehicles that already existed when the server or the chunk loaded. */
     @EventHandler(priority = EventPriority.MONITOR)
     public void onEntitiesLoad(EntitiesLoadEvent event) {
         for (Entity entity : event.getEntities()) {
             if (entity instanceof Vehicle vehicle) {
-                startTracking(vehicle);
+                track(vehicle, vehicle.getLocation());
             }
         }
     }
 
-    private void startTracking(Vehicle vehicle) {
+    @EventHandler(priority = EventPriority.MONITOR)
+    public void onVehicleDestroy(VehicleDestroyEvent event) {
+        UUID id = event.getVehicle().getUniqueId();
+        TrackingState state = tracked.remove(id);
+        if (state != null && state.task != null) {
+            state.task.cancel();
+        }
+    }
+
+    private @Nullable TrackingState track(Vehicle vehicle, Location previous) {
         if (vehicle == null || !Flags.VEHICLE_BOUNDARY.getEnable()) {
-            return;
+            return null;
+        }
+        // A vehicle riding another vehicle is moved by its controlling vehicle.
+        if (vehicle.getVehicle() != null) {
+            return null;
         }
         UUID id = vehicle.getUniqueId();
-        if (tracked.size() >= MAX_TRACKED || !tracked.add(id)) {
+        TrackingState existing = tracked.get(id);
+        if (existing != null) {
+            return existing;
+        }
+        if (tracked.size() >= MAX_TRACKED) {
+            XLogger.debug("Vehicle boundary tracking budget reached; skipped {0}", vehicle.getType());
+            return null;
+        }
+        TrackingState state = new TrackingState(previous.clone());
+        TrackingState raced = tracked.putIfAbsent(id, state);
+        if (raced != null) {
+            return raced;
+        }
+        state.task = Scheduler.runEntityTaskRepeat(
+                () -> checkBoundary(vehicle, state), vehicle, 1L, CHECK_PERIOD_TICKS);
+        return state;
+    }
+
+    private void checkBoundary(Vehicle vehicle, TrackingState state) {
+        if (!vehicle.isValid() || vehicle.isDead()) {
+            stopTracking(vehicle.getUniqueId(), state);
             return;
         }
-        lastAllowed.put(id, vehicle.getLocation());
-        XLogger.debug("Tracking vehicle {0} for boundary protection", vehicle.getType());
-        CancellableTask[] handle = new CancellableTask[1];
-        handle[0] = Scheduler.runEntityTaskRepeat(() -> {
-            if (!vehicle.isValid()) {
-                tracked.remove(id);
-                lastAllowed.remove(id);
-                blockedUntil.remove(id);
-                if (handle[0] != null) {
-                    handle[0].cancel();
-                }
-                return;
-            }
-            Location current = vehicle.getLocation();
-            Location previous = lastAllowed.get(id);
-            if (previous == null || previous.getWorld() != current.getWorld()) {
-                lastAllowed.put(id, current);
-                return;
-            }
-            DominionDTO crossing = blockingDominion(vehicle, previous, current);
-            if (crossing != null) {
-                Location clamped = clampAtBorder(vehicle, previous, current, crossing);
-                pushBack(vehicle, clamped);
-                lastAllowed.put(id, clamped);
-                blockedUntil.put(id, System.currentTimeMillis() + BLOCK_WINDOW_MILLIS);
-                return;
-            }
-            blockedUntil.remove(id);
-            lastAllowed.put(id, current);
-        }, vehicle, 1, SAMPLE_PERIOD_TICKS);
-    }
-
-    /**
-     * Computes where the vehicle should stop: on the claim border padded by its collision
-     * box. When the vehicle already touches the border, pushes it out through the nearest
-     * face instead of restoring the previous position, which caused a visible stutter.
-     */
-    private static Location clampAtBorder(Vehicle vehicle, Location from, Location to,
-                                          DominionDTO crossing) {
-        BoundingBox box = vehicle.getBoundingBox();
-        double halfWidth = box == null ? 0.5 : box.getWidthX() / 2.0;
-        double halfLength = box == null ? 0.5 : box.getWidthZ() / 2.0;
-        Location clamped = BoundaryGeometry.clampBeforeHorizontalEntry(from, to, crossing.getCuboid(),
-                halfWidth + CLAMP_MARGIN, halfLength + CLAMP_MARGIN, CLAMP_MARGIN);
-        if (clamped != null) {
-            return clamped;
+        if (state.returningToBoundary) {
+            return;
         }
-        return BoundaryGeometry.pushOutsideHorizontally(to, crossing.getCuboid(),
-                halfWidth + CLAMP_MARGIN, halfLength + CLAMP_MARGIN, CLAMP_MARGIN);
-    }
-
-    private static void pushBack(Vehicle vehicle, Location safe) {
+        if (vehicle.getVehicle() != null) {
+            state.previous = vehicle.getLocation();
+            state.stationaryTicks = 0;
+            return;
+        }
         Location current = vehicle.getLocation();
-        // While the player keeps pushing, the clamp target is the same border point every
-        // tick. Skipping the redundant teleport avoids the back-and-forth jitter.
-        boolean moved = current.getWorld() != safe.getWorld()
-                || current.distanceSquared(safe) > 1.0E-4;
+        if (state.previous.getWorld() == null
+                || state.previous.getWorld() != current.getWorld()) {
+            state.previous = current;
+            state.forceContainmentCheck = true;
+            return;
+        }
+        boolean moved = Double.compare(state.previous.getX(), current.getX()) != 0
+                || Double.compare(state.previous.getZ(), current.getZ()) != 0;
+        DeniedCrossing crossing;
         if (moved) {
-            // Region threading (Folia) rejects the synchronous teleport: it must be async.
-            if (isPaper()) {
-                vehicle.teleportAsync(safe);
-            } else {
-                vehicle.teleport(safe);
-            }
+            state.stationaryTicks = 0;
+            crossing = firstDeniedCrossing(vehicle, state.previous, current);
+        } else if (state.forceContainmentCheck
+                || ++state.stationaryTicks >= STATIONARY_RECHECK_TICKS) {
+            state.stationaryTicks = 0;
+            crossing = currentDeniedOverlap(vehicle, current);
+        } else {
+            state.previous = current;
+            return;
         }
-        vehicle.setVelocity(new Vector(0, 0, 0));
-        XLogger.debug("Blocked vehicle {0} at the dominion border", vehicle.getType());
+        state.forceContainmentCheck = false;
+        if (crossing != null) {
+            blockEntry(vehicle, state, crossing);
+            return;
+        }
+        state.previous = current;
+    }
+
+    private void stopTracking(UUID id, TrackingState state) {
+        tracked.remove(id, state);
+        if (state.task != null) {
+            state.task.cancel();
+        }
     }
 
     /**
-     * Returns the dominion that should block this movement. While a vehicle is already
-     * pressed against the border, any overlap with the destination box counts, even through
-     * the previous-position exemption, so it does not alternate between blocked and allowed.
+     * Returns the first denied crossing along this movement. The swept footprint catches a
+     * high-speed vehicle that crosses the whole claim between two samples.
      */
-    private @Nullable DominionDTO blockingDominion(Vehicle vehicle, Location from, Location to) {
-        DominionDTO crossing = firstBlockedDominion(vehicle, from, to);
-        if (crossing != null) {
-            return crossing;
-        }
-        return isBlocked(vehicle.getUniqueId()) ? overlappingDeniedDominion(vehicle, to) : null;
-    }
-
-    private boolean isBlocked(UUID id) {
-        Long until = blockedUntil.get(id);
-        if (until == null) {
-            return false;
-        }
-        if (until <= System.currentTimeMillis()) {
-            blockedUntil.remove(id);
-            return false;
-        }
-        return true;
-    }
-
-    /** Returns a denying dominion the destination collision box overlaps, ignoring the origin. */
-    private static @Nullable DominionDTO overlappingDeniedDominion(Vehicle vehicle, Location to) {
-        BoundingBox box = destinationBox(vehicle, to);
-        if (box == null) {
+    private @Nullable DeniedCrossing firstDeniedCrossing(Vehicle vehicle, Location from, Location to) {
+        if (from.getWorld() == null || from.getWorld() != to.getWorld()) {
             return null;
         }
-        for (Location sample : samples(box, to)) {
-            DominionDTO dominion = CacheManager.instance.getDominion(sample);
-            if (dominion == null || dominion.getWorld() == null) {
+        Footprint footprint = footprintOf(vehicle);
+        DeniedCrossing best = null;
+        for (DominionDTO dominion : CacheManager.instance.getAllDominions()) {
+            if (!sameWorld(dominion, from) || dominion.getCuboid() == null
+                    || BoundaryFlags.allows(dominion, Flags.VEHICLE_BOUNDARY)) {
                 continue;
             }
-            if (dominion.getEnvFlagValue(Flags.VEHICLE_BOUNDARY)) {
+            if (BoundaryGeometry.containsInclusive(dominion.getCuboid(), from)) {
+                // The vehicle already started inside this claim and may move within it.
                 continue;
             }
-            if (BoundaryGeometry.containsHorizontally(dominion.getCuboid(), sample)) {
-                return dominion;
+            EntryIntersection hit = BoundaryGeometry.firstEntry(
+                    dominion.getCuboid(), from, to,
+                    footprint.halfWidth(), footprint.halfDepth(), OUTSIDE_EPSILON);
+            if (hit == null) {
+                continue;
+            }
+            if (best == null || hit.segmentFraction() < best.fraction()
+                    || (hit.segmentFraction() == best.fraction()
+                    && area(dominion) < area(best.dominion()))) {
+                best = new DeniedCrossing(dominion, hit.outside(), hit.entryFaces(),
+                        hit.segmentFraction());
             }
         }
-        return null;
+        return best;
     }
 
-    private static @Nullable DominionDTO firstBlockedDominion(Vehicle vehicle, Location from, Location to) {
-        BoundingBox box = destinationBox(vehicle, to);
-        if (box == null) {
+    /**
+     * Rechecks a vehicle that stopped while its footprint still overlaps a denied claim.
+     * Only used when the vehicle centre is not inside a claim, so internal driving is safe.
+     */
+    private @Nullable DeniedCrossing currentDeniedOverlap(Vehicle vehicle, Location current) {
+        if (CacheManager.instance.getDominion(current) != null) {
             return null;
         }
-        double dx = from.getX() - to.getX();
-        double dy = from.getY() - to.getY();
-        double dz = from.getZ() - to.getZ();
-        for (Location sample : samples(box, to)) {
-            DominionDTO dominion = CacheManager.instance.getDominion(sample);
-            if (dominion == null || dominion.getWorld() == null) {
+        Footprint footprint = footprintOf(vehicle);
+        DominionDTO best = null;
+        for (DominionDTO dominion : CacheManager.instance.getAllDominions()) {
+            if (!sameWorld(dominion, current) || dominion.getCuboid() == null
+                    || BoundaryFlags.allows(dominion, Flags.VEHICLE_BOUNDARY)) {
                 continue;
             }
-            if (dominion.getEnvFlagValue(Flags.VEHICLE_BOUNDARY)) {
+            if (!overlapsExpanded(dominion.getCuboid(), current,
+                    footprint.halfWidth(), footprint.halfDepth())) {
                 continue;
             }
-            Location previous = sample.clone().add(dx, dy, dz);
-            if (BoundaryGeometry.containsHorizontally(dominion.getCuboid(), previous)) {
-                continue;
-            }
-            if (BoundaryGeometry.containsHorizontally(dominion.getCuboid(), sample)) {
-                return dominion;
+            if (best == null || area(dominion) < area(best)) {
+                best = dominion;
             }
         }
-        return null;
+        if (best == null) {
+            return null;
+        }
+        Location outside = BoundaryGeometry.pushOutsideHorizontally(current, best.getCuboid(),
+                footprint.halfWidth() + OUTSIDE_EPSILON,
+                footprint.halfDepth() + OUTSIDE_EPSILON, OUTSIDE_EPSILON);
+        return new DeniedCrossing(best, outside, Set.of(), 0.0);
     }
 
-    private static boolean entersDeniedDominion(Vehicle vehicle, Location from, Location to) {
-        return firstBlockedDominion(vehicle, from, to) != null;
+    private void blockEntry(Vehicle vehicle, TrackingState state, DeniedCrossing crossing) {
+        if (!vehicle.isValid() || state.returningToBoundary) {
+            return;
+        }
+        state.returningToBoundary = true;
+        Set<BoundaryFace> faces = crossing.faces();
+        stopInwardVelocity(vehicle, faces);
+        Location outside = crossing.outside();
+        if (outside == null || outside.getWorld() == null) {
+            state.returningToBoundary = false;
+            state.forceContainmentCheck = true;
+            return;
+        }
+        if (isPaper()) {
+            vehicle.teleportAsync(outside).whenComplete((success, failure) ->
+                    Scheduler.runEntityTask(
+                            () -> finishReturn(vehicle, state, faces, success, failure), vehicle));
+        } else {
+            vehicle.teleport(outside);
+            finishReturn(vehicle, state, faces, true, null);
+        }
     }
 
-    /** Collision box translated to the destination position. */
-    private static BoundingBox destinationBox(Vehicle vehicle, Location to) {
+    private void finishReturn(Vehicle vehicle, TrackingState state, Set<BoundaryFace> faces,
+                              Boolean success, Throwable failure) {
+        if (vehicle.isValid()) {
+            if (failure == null && Boolean.TRUE.equals(success)) {
+                stopInwardVelocity(vehicle, faces);
+                state.previous = vehicle.getLocation();
+            }
+            state.forceContainmentCheck = failure != null || !Boolean.TRUE.equals(success);
+        }
+        state.returningToBoundary = false;
+    }
+
+    private void stopInwardVelocity(Vehicle vehicle, Set<BoundaryFace> entryFaces) {
+        Vector velocity = vehicle.getVelocity();
+        boolean stopX = entryFaces.isEmpty()
+                || entryFaces.contains(BoundaryFace.MIN_X)
+                || entryFaces.contains(BoundaryFace.MAX_X);
+        boolean stopZ = entryFaces.isEmpty()
+                || entryFaces.contains(BoundaryFace.MIN_Z)
+                || entryFaces.contains(BoundaryFace.MAX_Z);
+        if (stopX) {
+            velocity.setX(0.0D);
+        }
+        if (stopZ) {
+            velocity.setZ(0.0D);
+        }
+        vehicle.setVelocity(velocity);
+    }
+
+    private static Footprint footprintOf(Vehicle vehicle) {
         BoundingBox box = vehicle.getBoundingBox();
+        Location location = vehicle.getLocation();
         if (box == null) {
-            return null;
+            return new Footprint(0.5, 0.5);
         }
-        Location current = vehicle.getLocation();
-        return box.shift(to.getX() - current.getX(),
-                to.getY() - current.getY(),
-                to.getZ() - current.getZ());
+        double halfWidth = Math.max(
+                Math.abs(location.getX() - box.getMinX()),
+                Math.abs(box.getMaxX() - location.getX()));
+        double halfDepth = Math.max(
+                Math.abs(location.getZ() - box.getMinZ()),
+                Math.abs(box.getMaxZ() - location.getZ()));
+        return new Footprint(Math.max(halfWidth, 0.01), Math.max(halfDepth, 0.01));
     }
 
-    /** Samples the horizontal footprint of the box at its centre height. */
-    private static List<Location> samples(BoundingBox box, Location worldLocation) {
-        double minX = box.getMinX(), maxX = box.getMaxX();
-        double minZ = box.getMinZ(), maxZ = box.getMaxZ();
-        double centerX = (minX + maxX) / 2.0;
-        double centerZ = (minZ + maxZ) / 2.0;
-        double y = box.getCenterY();
-        double[][] points = {
-                {minX, minZ}, {minX, maxZ}, {maxX, minZ}, {maxX, maxZ},
-                {centerX, minZ}, {centerX, maxZ}, {minX, centerZ}, {maxX, centerZ},
-                {centerX, centerZ}
-        };
-        List<Location> locations = new ArrayList<>(points.length);
-        for (double[] point : points) {
-            locations.add(new Location(worldLocation.getWorld(), point[0], y, point[1]));
+    private static boolean overlapsExpanded(CuboidDTO cuboid, Location location,
+                                            double halfWidth, double halfDepth) {
+        return location.getX() > cuboid.x1() - halfWidth
+                && location.getX() < cuboid.x2() + halfWidth
+                && location.getZ() > cuboid.z1() - halfDepth
+                && location.getZ() < cuboid.z2() + halfDepth;
+    }
+
+    private static boolean sameWorld(@Nullable DominionDTO dominion, Location location) {
+        return dominion != null && dominion.getWorld() != null
+                && location.getWorld() != null
+                && dominion.getWorld().getUID().equals(location.getWorld().getUID());
+    }
+
+    private static double area(DominionDTO dominion) {
+        CuboidDTO cuboid = dominion.getCuboid();
+        return (double) (cuboid.x2() - cuboid.x1()) * (cuboid.z2() - cuboid.z1());
+    }
+
+    private record Footprint(double halfWidth, double halfDepth) {
+    }
+
+    private record DeniedCrossing(DominionDTO dominion, Location outside,
+                                  Set<BoundaryFace> faces, double fraction) {
+    }
+
+    private static final class TrackingState {
+        private Location previous;
+        private boolean returningToBoundary;
+        private boolean forceContainmentCheck = true;
+        private int stationaryTicks;
+        private CancellableTask task;
+
+        private TrackingState(Location previous) {
+            this.previous = previous;
         }
-        return locations;
     }
 }

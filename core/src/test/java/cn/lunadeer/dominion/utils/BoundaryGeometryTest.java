@@ -2,10 +2,14 @@ package cn.lunadeer.dominion.utils;
 
 import cn.lunadeer.dominion.api.dtos.CuboidDTO;
 import org.bukkit.Location;
+import org.bukkit.World;
 import org.junit.jupiter.api.Test;
+
+import static org.mockito.Mockito.mock;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -93,6 +97,26 @@ class BoundaryGeometryTest {
         assertEquals(17.05, pushed.getX(), 0.001);
         assertEquals(70.0, pushed.getY(), 0.001);
         assertEquals(8.0, pushed.getZ(), 0.001);
+    }
+
+    @Test
+    void firstEntryUsesTheSwepthFootprintAndCrossedFace() {
+        World world = mock(World.class);
+        BoundaryGeometry.EntryIntersection hit = BoundaryGeometry.firstEntry(
+                CUBOID, new Location(world, -2, 10, 8), new Location(world, 2, 10, 8),
+                0.5, 0.5, 1.0E-4);
+        assertNotNull(hit);
+        assertTrue(hit.entryFaces().contains(BoundaryGeometry.BoundaryFace.MIN_X));
+        assertTrue(hit.outside().getX() < -0.5);
+        assertEquals(8.0, hit.outside().getZ(), 0.001);
+    }
+
+    @Test
+    void firstEntryIgnoresEntitiesThatStartInsideTheClaim() {
+        World world = mock(World.class);
+        assertNull(BoundaryGeometry.firstEntry(
+                CUBOID, new Location(world, 8, 10, 8), new Location(world, 9, 10, 8),
+                0.5, 0.5, 1.0E-4));
     }
 
     @Test

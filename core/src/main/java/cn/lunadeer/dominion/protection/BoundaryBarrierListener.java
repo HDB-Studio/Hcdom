@@ -1,6 +1,7 @@
 package cn.lunadeer.dominion.protection;
 
 import cn.lunadeer.dominion.api.dtos.DominionDTO;
+import cn.lunadeer.dominion.api.dtos.flag.EnvFlag;
 import cn.lunadeer.dominion.api.dtos.flag.Flags;
 import cn.lunadeer.dominion.cache.CacheManager;
 import cn.lunadeer.dominion.utils.BoundaryGeometry;
@@ -8,12 +9,22 @@ import cn.lunadeer.dominion.utils.XLogger;
 import cn.lunadeer.dominion.utils.scheduler.CancellableTask;
 import cn.lunadeer.dominion.utils.scheduler.Scheduler;
 import org.bukkit.Location;
+import org.bukkit.World;
+import org.bukkit.entity.DragonFireball;
 import org.bukkit.entity.Entity;
+import org.bukkit.entity.EvokerFangs;
+import org.bukkit.entity.Explosive;
+import org.bukkit.entity.ExperienceOrb;
 import org.bukkit.entity.FallingBlock;
+import org.bukkit.entity.Fireball;
+import org.bukkit.entity.Firework;
 import org.bukkit.entity.Item;
+import org.bukkit.entity.LivingEntity;
 import org.bukkit.entity.Projectile;
 import org.bukkit.entity.TNTPrimed;
 import org.bukkit.entity.ThrownPotion;
+import org.bukkit.event.Cancellable;
+import org.bukkit.event.Event;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
@@ -35,8 +46,9 @@ import java.util.concurrent.ConcurrentHashMap;
 import static cn.lunadeer.dominion.utils.Misc.isPaper;
 
 /**
- * Simulates an invisible wall on the vertical borders of a dominion for item entities and
- * projectiles.
+ * Simulates an invisible wall on the vertical borders of a dominion for dropped entities and
+ * projectiles. Dropped items use {@link Flags#DROP_BOUNDARY}; projectiles, potions, special
+ * attacks, primed TNT and falling blocks use {@link Flags#ITEM_BOUNDARY}.
  * <p>
  * Bukkit fires no cancellable movement event for items or non-living projectiles, so each
  * tracked entity gets a lightweight repeating task on its own region/entity scheduler
@@ -72,6 +84,39 @@ public class BoundaryBarrierListener implements Listener {
 
     public BoundaryBarrierListener(JavaPlugin plugin) {
         plugin.getServer().getPluginManager().registerEvents(this, plugin);
+        registerKnockbackBridge(plugin);
+    }
+
+    /**
+     * Paper exposes {@code EntityPushedByEntityAttackEvent} only after the 1.20.1 compile
+     * baseline, so it is registered reflectively when the running server provides it.
+     */
+    private static void registerKnockbackBridge(JavaPlugin plugin) {
+        try {
+            Class<?> eventType = Class.forName(
+                    "io.papermc.paper.event.entity.EntityPushedByEntityAttackEvent");
+            @SuppressWarnings("unchecked")
+            Class<? extends Event> eventClass = (Class<? extends Event>) eventType;
+            plugin.getServer().getPluginManager().registerEvent(
+                    eventClass,
+                    new Listener() {
+                    },
+                    EventPriority.HIGHEST,
+                    (listener, event) -> {
+                        try {
+                            Object pushedBy = eventType.getMethod("getPushedBy").invoke(event);
+                            Object victim = eventType.getMethod("getEntity").invoke(event);
+                            if (pushedBy instanceof Entity pusher && victim instanceof Entity target
+                                    && BoundaryExplosionContext.deniesKnockback(pusher, target)) {
+                                ((Cancellable) event).setCancelled(true);
+                            }
+                        } catch (ReflectiveOperationException ignored) {
+                        }
+                    },
+                    plugin);
+        } catch (ClassNotFoundException ignored) {
+            // Spigot and older Paper do not provide the event; nothing to bridge.
+        }
     }
 
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
@@ -84,7 +129,7 @@ public class BoundaryBarrierListener implements Listener {
 
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
     public void onItemSpawn(ItemSpawnEvent event) {
-        if (!Flags.ITEM_BOUNDARY.getEnable()) {
+        if (!Flags.DROP_BOUNDARY.getEnable()) {
             return;
         }
         if (!nearAnyDominion(event.getLocation())) {
@@ -97,13 +142,18 @@ public class BoundaryBarrierListener implements Listener {
      * Also covers entities that are not Bukkit projectiles: primed TNT, falling blocks and any
      * custom projectile-like entity another plugin spawns without a launch event.
      */
-    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
+    @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
     public void onEntitySpawn(EntitySpawnEvent event) {
-        if (!Flags.ITEM_BOUNDARY.getEnable()) {
-            return;
-        }
         Entity entity = event.getEntity();
         if (!isBoundaryEntity(entity)) {
+            return;
+        }
+        EnvFlag flag = boundaryFlag(entity);
+        if (!flag.getEnable()) {
+            return;
+        }
+        if (entity instanceof EvokerFangs fangs) {
+            blockFangsSpawn(fangs, event);
             return;
         }
         // Primed TNT and falling blocks often spawn above a claim or far away and then fall
@@ -115,7 +165,7 @@ public class BoundaryBarrierListener implements Listener {
         track(entity, PROJECTILE_PERIOD_TICKS, ITEM_TRACK_TICKS);
     }
 
-    /** Entities that the item/projectile boundary switch keeps outside. */
+    /** Entities that the drop/projectile boundary switches keep outside. */
     static boolean isBoundaryEntity(Entity entity) {
         if (entity == null) {
             return false;
@@ -125,9 +175,35 @@ public class BoundaryBarrierListener implements Listener {
             return false;
         }
         return entity instanceof Item
+                || entity instanceof ExperienceOrb
                 || entity instanceof Projectile
                 || entity instanceof TNTPrimed
-                || entity instanceof FallingBlock;
+                || entity instanceof FallingBlock
+                || entity instanceof EvokerFangs;
+    }
+
+    /** The boundary switch that owns this entity. */
+    static EnvFlag boundaryFlag(Entity entity) {
+        return entity instanceof Item || entity instanceof ExperienceOrb
+                ? Flags.DROP_BOUNDARY
+                : Flags.ITEM_BOUNDARY;
+    }
+
+    /**
+     * Evoker fangs are an effect entity: they may only be created inside a claim when the
+     * projectile boundary allows it, or when the evoker that owns them is already inside.
+     */
+    private static void blockFangsSpawn(EvokerFangs fangs, EntitySpawnEvent event) {
+        DominionDTO denied = deniedBoundaryDominion(fangs.getLocation(), Flags.ITEM_BOUNDARY);
+        if (denied == null) {
+            return;
+        }
+        LivingEntity owner = fangs.getOwner();
+        if (owner != null
+                && BoundaryGeometry.containsInclusive(denied.getCuboid(), owner.getLocation())) {
+            return;
+        }
+        event.setCancelled(true);
     }
 
     /**
@@ -140,6 +216,63 @@ public class BoundaryBarrierListener implements Listener {
             case "ARROW", "SPECTRAL_ARROW", "TRIDENT" -> true;
             default -> false;
         };
+    }
+
+    /** Projectiles that create an explosion on impact instead of simply disappearing. */
+    static boolean isExplosiveProjectile(Projectile projectile) {
+        if (projectile instanceof DragonFireball) {
+            return false; // it creates a lingering cloud, not an explosion
+        }
+        return projectile instanceof Fireball || projectile instanceof Firework;
+    }
+
+    /** Wind charges exist as their own API type only after the 1.20.1 compile baseline. */
+    private static boolean isWindCharge(Projectile projectile) {
+        String type = projectile.getType().name();
+        return "WIND_CHARGE".equals(type) || "BREEZE_WIND_CHARGE".equals(type);
+    }
+
+    /**
+     * Detonates the projectile just outside the denied claim. The following explosion events
+     * are correlated by {@link BoundaryExplosionContext}, so blocks, entities and knockback
+     * inside the claim are excluded from the blast.
+     */
+    private static void detonateOutside(Projectile projectile, Location outside, DominionDTO denied) {
+        BoundaryExplosionContext.remember(projectile, denied);
+        if (projectile instanceof Firework firework) {
+            Runnable detonate = () -> {
+                if (firework.isValid()) {
+                    firework.detonate();
+                }
+            };
+            if (isPaper()) {
+                firework.teleportAsync(outside).thenAccept(success -> {
+                    if (Boolean.TRUE.equals(success)) {
+                        Scheduler.runEntityTask(detonate, firework);
+                    } else {
+                        firework.remove();
+                    }
+                });
+            } else {
+                firework.teleport(outside);
+                detonate.run();
+            }
+            return;
+        }
+        World world = outside.getWorld();
+        if (world == null) {
+            projectile.remove();
+            return;
+        }
+        boolean windCharge = isWindCharge(projectile);
+        float power = projectile instanceof Explosive explosive ? explosive.getYield() : 1.0f;
+        boolean fire = projectile instanceof Explosive explosive && explosive.isIncendiary();
+        boolean breakBlocks = !windCharge;
+        if (windCharge) {
+            power = 1.2f;
+        }
+        world.createExplosion(projectile, outside, power, fire, breakBlocks);
+        projectile.remove();
     }
 
     private void track(Entity entity, int periodTicks, int maxTicks) {
@@ -173,7 +306,8 @@ public class BoundaryBarrierListener implements Listener {
                 lastAllowed.put(id, current);
                 return;
             }
-            DominionDTO crossing = firstDeniedDominion(previous, current);
+            EnvFlag flag = boundaryFlag(entity);
+            DominionDTO crossing = firstDeniedDominion(previous, current, flag);
             if (crossing == null) {
                 lastAllowed.put(id, current);
                 return;
@@ -184,11 +318,17 @@ public class BoundaryBarrierListener implements Listener {
             Location clamped = BoundaryGeometry.clampBeforeEntry(
                     previous, current, crossing.getCuboid(), CLAMP_MARGIN);
             if (clamped == null) {
-                clamped = previous;
+                clamped = BoundaryGeometry.pushOutsideHorizontally(
+                        current, crossing.getCuboid(), 0, 0, CLAMP_MARGIN);
+            }
+            if (entity instanceof Projectile projectile && isExplosiveProjectile(projectile)) {
+                detonateOutside(projectile, clamped, crossing);
+                stopTracking(id, handle[0]);
+                return;
             }
             if (entity instanceof Projectile projectile && !leavesEntityBehind(projectile)) {
-                // Fireballs, snowballs, eggs and similar projectiles vanish on impact. A
-                // velocity-zeroed one would hang in the air at the border, so remove it.
+                // Snowballs, eggs and similar impact projectiles vanish; a velocity-zeroed
+                // one would hang in the air at the border, so remove it.
                 projectile.remove();
                 stopTracking(id, handle[0]);
                 return;
@@ -215,10 +355,10 @@ public class BoundaryBarrierListener implements Listener {
 
     /**
      * Samples the segment travelled since the previous tick and returns the first dominion
-     * that denies {@link Flags#ITEM_BOUNDARY} and is entered by the entity.
+     * that denies the given boundary flag and is entered by the entity.
      */
-    static @Nullable DominionDTO firstDeniedDominion(Location from, Location to) {
-        if (from.getWorld() == null || from.getWorld() != to.getWorld()) {
+    static @Nullable DominionDTO firstDeniedDominion(Location from, Location to, EnvFlag flag) {
+        if (!flag.getEnable() || from.getWorld() == null || from.getWorld() != to.getWorld()) {
             return null;
         }
         double dx = to.getX() - from.getX();
@@ -235,7 +375,7 @@ public class BoundaryBarrierListener implements Listener {
             if (dominion == null || dominion.getWorld() == null) {
                 continue;
             }
-            if (dominion.getEnvFlagValue(Flags.ITEM_BOUNDARY)) {
+            if (BoundaryFlags.allows(dominion, flag)) {
                 continue;
             }
             // An entity that already started inside (full 3D bounds) may move freely; only
@@ -251,8 +391,8 @@ public class BoundaryBarrierListener implements Listener {
         return null;
     }
 
-    static boolean crossesIntoDeniedDominion(Location from, Location to) {
-        return firstDeniedDominion(from, to) != null;
+    static boolean crossesIntoDeniedDominion(Location from, Location to, EnvFlag flag) {
+        return firstDeniedDominion(from, to, flag) != null;
     }
 
     /**
@@ -267,7 +407,7 @@ public class BoundaryBarrierListener implements Listener {
         if (!(event.getEntity() instanceof FallingBlock falling)) {
             return;
         }
-        DominionDTO denied = deniedBoundaryDominion(event.getBlock().getLocation());
+        DominionDTO denied = deniedBoundaryDominion(event.getBlock().getLocation(), Flags.ITEM_BOUNDARY);
         if (denied == null || !originatedOutside(falling, denied)) {
             return;
         }
@@ -287,7 +427,7 @@ public class BoundaryBarrierListener implements Listener {
         if (!(event.getEntity() instanceof TNTPrimed tnt)) {
             return;
         }
-        DominionDTO denied = deniedBoundaryDominion(tnt.getLocation());
+        DominionDTO denied = deniedBoundaryDominion(tnt.getLocation(), Flags.ITEM_BOUNDARY);
         if (denied == null || !originatedOutside(tnt, denied)) {
             return;
         }
@@ -297,8 +437,8 @@ public class BoundaryBarrierListener implements Listener {
 
     /**
      * Cancels a projectile impact inside a claim it reached from outside, before the impact
-     * effect (ignition, block change, ...) is applied. Thrown potions keep their own
-     * {@code potion_boundary} listener.
+     * effect (ignition, block change, ...) is applied. Explosive projectiles detonate just
+     * outside instead of disappearing. Thrown potions keep their own effect listener.
      */
     @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
     public void onProjectileHit(ProjectileHitEvent event) {
@@ -310,11 +450,25 @@ public class BoundaryBarrierListener implements Listener {
             return;
         }
         Location hit = hitLocation(event, projectile);
-        DominionDTO denied = deniedBoundaryDominion(hit);
+        DominionDTO denied = deniedBoundaryDominion(hit, Flags.ITEM_BOUNDARY);
         if (denied == null || !originatedOutside(projectile, denied)) {
             return;
         }
         event.setCancelled(true);
+        if (isExplosiveProjectile(projectile)) {
+            Location previous = lastAllowed.get(projectile.getUniqueId());
+            if (previous == null) {
+                previous = projectile.getLocation();
+            }
+            Location outside = BoundaryGeometry.clampBeforeEntry(
+                    previous, hit, denied.getCuboid(), CLAMP_MARGIN);
+            if (outside == null) {
+                outside = BoundaryGeometry.pushOutsideHorizontally(
+                        hit, denied.getCuboid(), 0, 0, CLAMP_MARGIN);
+            }
+            detonateOutside(projectile, outside, denied);
+            return;
+        }
         projectile.remove();
     }
 
@@ -328,16 +482,16 @@ public class BoundaryBarrierListener implements Listener {
         return projectile.getLocation();
     }
 
-    /** Resolves a dominion at the position that denies the item/projectile boundary. */
-    private static @Nullable DominionDTO deniedBoundaryDominion(Location location) {
-        if (location == null || location.getWorld() == null) {
+    /** Resolves a dominion at the position that denies the given boundary flag. */
+    private static @Nullable DominionDTO deniedBoundaryDominion(Location location, EnvFlag flag) {
+        if (!flag.getEnable() || location == null || location.getWorld() == null) {
             return null;
         }
         DominionDTO dominion = CacheManager.instance.getDominion(location);
         if (dominion == null || dominion.getWorld() == null) {
             return null;
         }
-        return dominion.getEnvFlagValue(Flags.ITEM_BOUNDARY) ? null : dominion;
+        return BoundaryFlags.allows(dominion, flag) ? null : dominion;
     }
 
     /**

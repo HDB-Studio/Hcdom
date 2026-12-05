@@ -361,33 +361,6 @@ categories:
             enabled: true
             material: ARROW
             icon: minecraft:items/item/arrow
-          # 唤魔者尖牙：是否允许唤魔者尖牙伤害玩家与实体。
-          evoker_fangs_damage:
-            display-name: Evoker Fangs Damage
-            description: Whether evoker fangs can damage players and entities in this dominion.
-            type: boolean
-            default: false
-            enabled: true
-            material: EVOKER_SPAWN_EGG
-            icon: minecraft:items/item/evoker_spawn_egg
-          # 坚守者声波：是否允许坚守者声波攻击伤害玩家与实体。
-          warden_sonic_boom_damage:
-            display-name: Warden Sonic Boom Damage
-            description: Whether the warden sonic boom can damage players and entities in this dominion.
-            type: boolean
-            default: false
-            enabled: true
-            material: WARDEN_SPAWN_EGG
-            icon: minecraft:items/item/warden_spawn_egg
-          # 守卫者激光：是否允许守卫者与远古守卫者的激光伤害玩家与实体。
-          guardian_laser_damage:
-            display-name: Guardian Laser Damage
-            description: Whether guardian and elder guardian laser beams can damage players and entities in this dominion.
-            type: boolean
-            default: false
-            enabled: true
-            material: GUARDIAN_SPAWN_EGG
-            icon: minecraft:items/item/guardian_spawn_egg
       # 分组：生物伤害与物品 — 怪物伤害玩家与生物掉落物品。
       creature-items:
         display-name: Creature Damage and Items
@@ -793,6 +766,24 @@ categories:
             enabled: true
             material: PISTON
             icon: minecraft:blocks/block/piston_side
+          # 掉落物边界：关闭后掉落物与经验球无法穿越领地边界。
+          drop_boundary:
+            display-name: Dropped Item Boundary
+            description: Whether dropped item entities and experience orbs may cross the dominion border. When disabled they stay outside.
+            type: boolean
+            default: true
+            enabled: true
+            material: DIAMOND
+            icon: minecraft:items/item/diamond
+          # 投射物边界：关闭后投射物、药水、唤魔者尖牙、坚守者声波、守卫者激光、点燃的 TNT 与下落方块都会被挡在领地外；爆炸投射物在边界外引爆且不影响领地内。
+          item_boundary:
+            display-name: Projectile Boundary
+            description: Whether projectiles, potions, evoker fangs, warden sonic booms, guardian lasers, primed TNT and falling blocks may cross or affect the dominion border. When disabled they stay outside and their effects do not reach the inside.
+            type: boolean
+            default: true
+            enabled: true
+            material: ARROW
+            icon: minecraft:items/item/arrow
           # 载具边界：关闭后船、箱船、竹筏、箱筏与各类矿车（含 TNT 矿车）无法穿越领地边界。
           vehicle_boundary:
             display-name: Vehicle Boundary
@@ -802,24 +793,6 @@ categories:
             enabled: true
             material: OAK_BOAT
             icon: minecraft:items/item/oak_boat
-          # 掉落物与投射物边界：关闭后掉落物与投射物无法穿越领地边界。
-          item_boundary:
-            display-name: Item and Projectile Boundary
-            description: Whether dropped items and projectiles may cross the dominion border. When disabled they are pushed back and stay outside.
-            type: boolean
-            default: true
-            enabled: true
-            material: ARROW
-            icon: minecraft:items/item/arrow
-          # 药水边界：关闭后喷溅药水效果会被清除，滞留药水云会被移出领地。
-          potion_boundary:
-            display-name: Potion Boundary
-            description: Whether splash and lingering potions may cross the dominion border or affect entities inside. When disabled the effects are cleared or the cloud is moved outside.
-            type: boolean
-            default: true
-            enabled: true
-            material: SPLASH_POTION
-            icon: minecraft:items/item/splash_potion
   # 玩家权限：访客、成员、权限组与权限模板共用的玩家行为
   privilege:
     flag-type: privilege

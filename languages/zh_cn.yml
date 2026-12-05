@@ -86,12 +86,12 @@ flags:
   vehicle_boundary:
     display-name: 载具边界
     description: 是否允许船、箱船、竹筏、箱筏与各类矿车（含 TNT 矿车）穿越领地边界；关闭后载具与乘客会被挡在领地外。
+  drop_boundary:
+    display-name: 掉落物边界
+    description: 是否允许掉落物与经验球穿越领地边界；关闭后会被挡在领地外。
   item_boundary:
-    display-name: 掉落物与投射物边界
-    description: 是否允许掉落物与投射物穿越领地边界；关闭后会被挡回领地外。
-  potion_boundary:
-    display-name: 药水边界
-    description: 是否允许喷溅/滞留药水穿越领地边界或影响领地内实体；关闭后喷溅效果会被清除、滞留药水云会被移出领地。
+    display-name: 投射物边界
+    description: 是否允许投射物、药水、唤魔者尖牙、坚守者声波、守卫者激光、点燃的 TNT 与下落方块穿越或影响领地边界；关闭后会被挡在领地外，爆炸投射物在边界外引爆且不影响领地内。
   ice_melt:
     display-name: 冰融化
     description: 是否允许冰融化。
@@ -167,15 +167,6 @@ flags:
   mob_projectile:
     display-name: 生物弹射物
     description: 是否允许非玩家生物在领地内发射弹射物。
-  evoker_fangs_damage:
-    display-name: 唤魔者尖牙伤害
-    description: 是否允许唤魔者尖牙伤害领地内的玩家与实体。
-  warden_sonic_boom_damage:
-    display-name: 坚守者声波伤害
-    description: 是否允许坚守者声波攻击伤害领地内的玩家与实体。
-  guardian_laser_damage:
-    display-name: 守卫者激光伤害
-    description: 是否允许守卫者与远古守卫者的激光伤害领地内的玩家与实体。
   show_border:
     display-name: 显示边界
     description: 玩家进入时显示领地边界。

@@ -88,9 +88,6 @@ class PermissionConfigTemplateTest {
         mechanicDefaults.put(Flags.SILVERFISH_INFEST_BLOCK.getFlagName(), false);
         mechanicDefaults.put(Flags.RAVAGER_BREAK_BLOCK.getFlagName(), false);
         mechanicDefaults.put(Flags.MOB_PROJECTILE.getFlagName(), false);
-        mechanicDefaults.put(Flags.EVOKER_FANGS_DAMAGE.getFlagName(), false);
-        mechanicDefaults.put(Flags.WARDEN_SONIC_BOOM_DAMAGE.getFlagName(), false);
-        mechanicDefaults.put(Flags.GUARDIAN_LASER_DAMAGE.getFlagName(), false);
         mechanicDefaults.put(Flags.OMINOUS_SPAWN.getFlagName(), true);
         mechanicDefaults.forEach((id, expected) -> {
             PermissionOption option = schema.option(id);

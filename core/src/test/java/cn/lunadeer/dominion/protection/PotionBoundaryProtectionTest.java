@@ -8,6 +8,8 @@ import org.bukkit.Location;
 import org.bukkit.World;
 import org.junit.jupiter.api.Test;
 
+import java.util.Map;
+
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
@@ -42,18 +44,19 @@ class PotionBoundaryProtectionTest {
         DominionDTO dominion = mock(DominionDTO.class);
         when(dominion.getWorld()).thenReturn(world);
         when(dominion.getCuboid()).thenReturn(new CuboidDTO(0, 0, 0, 16, 64, 16));
-        when(dominion.getEnvFlagValue(Flags.POTION_BOUNDARY)).thenReturn(envAllowed);
+        when(dominion.getEnvironmentFlagValue())
+                .thenReturn(Map.of(Flags.ITEM_BOUNDARY, envAllowed));
         CacheManager manager = mock(CacheManager.class);
         when(manager.getDominion(any(Location.class))).thenReturn(dominion);
         CacheManager previous = CacheManager.instance;
-        boolean previousEnable = Flags.POTION_BOUNDARY.getEnable();
+        boolean previousEnable = Flags.ITEM_BOUNDARY.getEnable();
         CacheManager.instance = manager;
-        Flags.POTION_BOUNDARY.setEnable(true);
+        Flags.ITEM_BOUNDARY.setEnable(true);
         try {
             assertion.run(world);
         } finally {
             CacheManager.instance = previous;
-            Flags.POTION_BOUNDARY.setEnable(previousEnable);
+            Flags.ITEM_BOUNDARY.setEnable(previousEnable);
         }
     }
 

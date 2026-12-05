@@ -1,8 +1,10 @@
 package cn.lunadeer.dominion.protection;
 
+import cn.lunadeer.dominion.api.dtos.DominionDTO;
 import cn.lunadeer.dominion.api.dtos.flag.EnvFlag;
 import cn.lunadeer.dominion.api.dtos.flag.Flags;
 import cn.lunadeer.dominion.api.dtos.flag.PriFlag;
+import cn.lunadeer.dominion.cache.CacheManager;
 import org.bukkit.Location;
 import org.bukkit.entity.AbstractVillager;
 import org.bukkit.entity.Animals;
@@ -44,6 +46,12 @@ public class EntityProtectionListener implements Listener {
         Entity damager = event.getDamager();
         Entity victim = event.getEntity();
         if (!(damager instanceof Player player)) {
+            // A blocked explosive projectile detonates outside; its blast must not reach the
+            // claim it tried to enter.
+            if (BoundaryExplosionContext.deniesDamage(damager, victim.getLocation())) {
+                event.setCancelled(true);
+                return;
+            }
             // A projectile fired by a player is still a player action: route it through the same
             // privilege flags as a direct hit, otherwise pvp/monster_killing can be bypassed.
             Player shooter = playerShooter(damager);
@@ -51,11 +59,10 @@ public class EntityProtectionListener implements Listener {
                 routeProjectileDamage(shooter, victim, event);
                 return;
             }
-            // Special creature attacks (evoker fangs, warden sonic boom, guardian laser) get
-            // their own switches and win over the general monster/decoration switches.
-            EnvFlag specialFlag = specialAttackDamageFlag(event.getCause(), damager);
-            if (specialFlag != null) {
-                ProtectionSupport.denyEnvironment(victim.getLocation(), specialFlag, event);
+            // Evoker fangs, warden sonic booms and guardian lasers follow the projectile
+            // boundary switch: normal outside, blocked inside a claim that denies it.
+            if (boundaryBlockedSpecialAttack(damager, event.getCause(), victim.getLocation())) {
+                event.setCancelled(true);
                 return;
             }
             // A dedicated explosion switch always wins over the general creature switches;
@@ -165,25 +172,26 @@ public class EntityProtectionListener implements Listener {
     }
 
     /**
-     * Maps a special creature attack to its dedicated switch.
+     * Returns whether a special attack is blocked by the projectile boundary at the victim.
      * <p>
-     * The switch covers every victim, including decorative entities and vehicles, so it is
-     * checked before {@code monster_damage} and {@code armor_stand_mob_damage}.
-     *
-     * @return the flag that guards this attack, or {@code null} for ordinary damage
+     * Outside a claim the attack works normally. Inside a claim that denies
+     * {@link Flags#ITEM_BOUNDARY}, evoker fangs, warden sonic booms and guardian lasers are
+     * cancelled.
      */
-    static @Nullable EnvFlag specialAttackDamageFlag(@Nullable EntityDamageEvent.DamageCause cause,
-                                                     @Nullable Entity damager) {
-        if (damager instanceof EvokerFangs) {
-            return Flags.EVOKER_FANGS_DAMAGE;
+    static boolean boundaryBlockedSpecialAttack(@Nullable Entity damager,
+                                                @Nullable EntityDamageEvent.DamageCause cause,
+                                                @Nullable Location victim) {
+        if (victim == null || victim.getWorld() == null) {
+            return false;
         }
-        if (cause == EntityDamageEvent.DamageCause.SONIC_BOOM) {
-            return Flags.WARDEN_SONIC_BOOM_DAMAGE;
+        boolean special = damager instanceof EvokerFangs
+                || cause == EntityDamageEvent.DamageCause.SONIC_BOOM
+                || damager instanceof Guardian;
+        if (!special) {
+            return false;
         }
-        if (damager instanceof Guardian) {
-            return Flags.GUARDIAN_LASER_DAMAGE;
-        }
-        return null;
+        DominionDTO dominion = CacheManager.instance.getDominion(victim);
+        return dominion != null && !BoundaryFlags.allows(dominion, Flags.ITEM_BOUNDARY);
     }
 
     /** Endermen teleporting inside a dominion are governed by their own switch. */
@@ -227,9 +235,8 @@ public class EntityProtectionListener implements Listener {
                 ProtectionSupport.denyEnvironment(hanging.getLocation(), explosionFlag, event);
                 return;
             }
-            EnvFlag specialFlag = specialAttackDamageFlag(null, event.getRemover());
-            if (specialFlag != null) {
-                ProtectionSupport.denyEnvironment(hanging.getLocation(), specialFlag, event);
+            if (boundaryBlockedSpecialAttack(event.getRemover(), null, hanging.getLocation())) {
+                event.setCancelled(true);
                 return;
             }
             // A creature or its projectile can remove a hanging entity without a player.
@@ -275,9 +282,8 @@ public class EntityProtectionListener implements Listener {
             ProtectionSupport.denyEnvironment(event.getVehicle().getLocation(), explosionFlag, event);
             return;
         }
-        EnvFlag specialFlag = specialAttackDamageFlag(null, attacker);
-        if (specialFlag != null) {
-            ProtectionSupport.denyEnvironment(event.getVehicle().getLocation(), specialFlag, event);
+        if (boundaryBlockedSpecialAttack(attacker, null, event.getVehicle().getLocation())) {
+            event.setCancelled(true);
             return;
         }
         if (isCreatureDamageSource(attacker)) {

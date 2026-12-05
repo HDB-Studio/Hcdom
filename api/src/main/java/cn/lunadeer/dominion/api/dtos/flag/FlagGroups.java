@@ -208,9 +208,7 @@ public final class FlagGroups {
                         Flags.MOB_BREAK_CROPS, Flags.COPPER_GOLEM_CHEST, Flags.ALLAY_PICKUP_ITEM,
                         Flags.BREEZE_SHOOT_WIND_CHARGE, Flags.BREEZE_WIND_CHARGE_INTERACT,
                         Flags.SILVERFISH_INFEST_BLOCK,
-                        Flags.RAVAGER_BREAK_BLOCK, Flags.MOB_PROJECTILE,
-                        Flags.EVOKER_FANGS_DAMAGE, Flags.WARDEN_SONIC_BOOM_DAMAGE,
-                        Flags.GUARDIAN_LASER_DAMAGE),
+                        Flags.RAVAGER_BREAK_BLOCK, Flags.MOB_PROJECTILE),
                 env("creature-items", "Creature Damage and Items", "Monsters harming players and mob drops.",
                         Material.SKELETON_SPAWN_EGG, "minecraft:items/item/skeleton_spawn_egg",
                         Flags.MONSTER_DAMAGE, Flags.MOB_DROP_ITEM),
@@ -243,10 +241,10 @@ public final class FlagGroups {
                         Flags.BUTTON_PROJECTILE, Flags.TARGET_PROJECTILE,
                         Flags.WIND_CHARGE_INTERACT),
                 env("visuals", "Visuals and Border",
-                        "Border display, vehicle boundary, external fluid flow and piston movement.",
+                        "Border display, dropped item, projectile and vehicle boundaries, external fluid flow and piston movement.",
                         Material.BEACON, "minecraft:blocks/block/beacon",
                         Flags.SHOW_BORDER, Flags.FLOW_IN_WATER, Flags.FLOW_IN_LAVA, Flags.PISTON_OUTSIDE,
-                        Flags.VEHICLE_BOUNDARY, Flags.ITEM_BOUNDARY, Flags.POTION_BOUNDARY)
+                        Flags.DROP_BOUNDARY, Flags.ITEM_BOUNDARY, Flags.VEHICLE_BOUNDARY)
         );
     }
 

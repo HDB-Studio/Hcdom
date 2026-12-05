@@ -6,6 +6,9 @@ import org.bukkit.World;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
+import java.util.EnumSet;
+import java.util.Set;
+
 /**
  * Boundary helpers shared by the boundary protection and the boundary particle effects.
  * <p>
@@ -240,6 +243,123 @@ public final class BoundaryGeometry {
         double z = location.getZ();
         return x >= x1 - EPSILON && x <= x2 + EPSILON
                 && z >= z1 - EPSILON && z <= z2 + EPSILON;
+    }
+
+    /** Vertical face of a dominion crossed by a moving entity. */
+    public enum BoundaryFace {
+        MIN_X, MAX_X, MIN_Z, MAX_Z
+    }
+
+    /** First boundary contact of a moving entity footprint. */
+    public record EntryIntersection(double segmentFraction, Location outside,
+                                    Set<BoundaryFace> entryFaces) {
+    }
+
+    /**
+     * Finds the first point where an entity footprint enters the full-height dominion prism.
+     * <p>
+     * The protected rectangle is expanded by the entity's half-width and half-depth (a
+     * Minkowski sum), then the centre trajectory is clipped with the slab algorithm. This
+     * catches ordinary movement and high-speed crossings, and returns the faces that were
+     * crossed so callers can cancel only the inward velocity components.
+     */
+    public static @Nullable EntryIntersection firstEntry(@NotNull CuboidDTO cuboid,
+                                                         @NotNull Location previous,
+                                                         @NotNull Location current,
+                                                         double halfWidth, double halfDepth,
+                                                         double outsideEpsilon) {
+        if (previous.getWorld() == null || previous.getWorld() != current.getWorld()) {
+            return null;
+        }
+        double minX = cuboid.x1() - halfWidth;
+        double maxX = cuboid.x2() + halfWidth;
+        double minZ = cuboid.z1() - halfDepth;
+        double maxZ = cuboid.z2() + halfDepth;
+        if (previous.getX() > minX && previous.getX() < maxX
+                && previous.getZ() > minZ && previous.getZ() < maxZ) {
+            return null;
+        }
+        double dx = current.getX() - previous.getX();
+        double dz = current.getZ() - previous.getZ();
+        if (Math.abs(dx) <= EPSILON && Math.abs(dz) <= EPSILON) {
+            return null;
+        }
+        double[] xInterval = interiorInterval(previous.getX(), dx, minX, maxX);
+        double[] zInterval = interiorInterval(previous.getZ(), dz, minZ, maxZ);
+        if (xInterval == null || zInterval == null) {
+            return null;
+        }
+        double entry = Math.max(0.0, Math.max(xInterval[0], zInterval[0]));
+        double exit = Math.min(1.0, Math.min(xInterval[1], zInterval[1]));
+        if (!(entry < exit) || entry >= 1.0 || exit <= 0.0) {
+            return null;
+        }
+        double boundaryX = previous.getX() + dx * entry;
+        double boundaryZ = previous.getZ() + dz * entry;
+        Set<BoundaryFace> faces = entryFaces(minX, maxX, minZ, maxZ,
+                boundaryX, boundaryZ, dx, dz);
+        double length = Math.hypot(dx, dz);
+        double outsideX = boundaryX - dx / length * outsideEpsilon;
+        double outsideZ = boundaryZ - dz / length * outsideEpsilon;
+        if (faces.contains(BoundaryFace.MIN_X) && outsideX >= minX) {
+            outsideX = Math.nextDown(minX);
+        }
+        if (faces.contains(BoundaryFace.MAX_X) && outsideX <= maxX) {
+            outsideX = Math.nextUp(maxX);
+        }
+        if (faces.contains(BoundaryFace.MIN_Z) && outsideZ >= minZ) {
+            outsideZ = Math.nextDown(minZ);
+        }
+        if (faces.contains(BoundaryFace.MAX_Z) && outsideZ <= maxZ) {
+            outsideZ = Math.nextUp(maxZ);
+        }
+        double y = previous.getY() + (current.getY() - previous.getY()) * entry;
+        return new EntryIntersection(entry,
+                new Location(current.getWorld(), outsideX, y, outsideZ,
+                        current.getYaw(), current.getPitch()),
+                Set.copyOf(faces));
+    }
+
+    private static double @Nullable [] interiorInterval(double origin, double delta,
+                                                        double minimum, double maximum) {
+        if (Math.abs(delta) <= EPSILON) {
+            return origin > minimum && origin < maximum
+                    ? new double[]{Double.NEGATIVE_INFINITY, Double.POSITIVE_INFINITY}
+                    : null;
+        }
+        double first = (minimum - origin) / delta;
+        double second = (maximum - origin) / delta;
+        return new double[]{Math.min(first, second), Math.max(first, second)};
+    }
+
+    private static Set<BoundaryFace> entryFaces(double minX, double maxX, double minZ, double maxZ,
+                                                double x, double z, double dx, double dz) {
+        EnumSet<BoundaryFace> faces = EnumSet.noneOf(BoundaryFace.class);
+        double tolerance = Math.max(1.0E-9, Math.ulp(Math.max(
+                Math.max(Math.abs(minX), Math.abs(maxX)),
+                Math.max(Math.abs(minZ), Math.abs(maxZ)))) * 16.0);
+        if (dx > 0 && Math.abs(x - minX) <= tolerance) {
+            faces.add(BoundaryFace.MIN_X);
+        } else if (dx < 0 && Math.abs(x - maxX) <= tolerance) {
+            faces.add(BoundaryFace.MAX_X);
+        }
+        if (dz > 0 && Math.abs(z - minZ) <= tolerance) {
+            faces.add(BoundaryFace.MIN_Z);
+        } else if (dz < 0 && Math.abs(z - maxZ) <= tolerance) {
+            faces.add(BoundaryFace.MAX_Z);
+        }
+        if (faces.isEmpty()) {
+            double xDistance = dx > 0 ? Math.abs(x - minX)
+                    : dx < 0 ? Math.abs(x - maxX) : Double.POSITIVE_INFINITY;
+            double zDistance = dz > 0 ? Math.abs(z - minZ)
+                    : dz < 0 ? Math.abs(z - maxZ) : Double.POSITIVE_INFINITY;
+            if (xDistance <= zDistance) {
+                faces.add(dx > 0 ? BoundaryFace.MIN_X : BoundaryFace.MAX_X);
+            } else {
+                faces.add(dz > 0 ? BoundaryFace.MIN_Z : BoundaryFace.MAX_Z);
+            }
+        }
+        return faces;
     }
 
     /**

@@ -136,10 +136,7 @@ class FlagGroupsTest {
                 Flags.BREEZE_WIND_CHARGE_INTERACT,
                 Flags.SILVERFISH_INFEST_BLOCK,
                 Flags.RAVAGER_BREAK_BLOCK,
-                Flags.MOB_PROJECTILE,
-                Flags.EVOKER_FANGS_DAMAGE,
-                Flags.WARDEN_SONIC_BOOM_DAMAGE,
-                Flags.GUARDIAN_LASER_DAMAGE
+                Flags.MOB_PROJECTILE
         ), environmentGroup("block-changes").getFlags());
 
         assertEquals(List.of(

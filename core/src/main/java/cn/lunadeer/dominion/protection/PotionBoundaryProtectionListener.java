@@ -227,9 +227,9 @@ public class PotionBoundaryProtectionListener implements Listener {
         if (dominion == null || dominion.getWorld() == null) {
             return null;
         }
-        if (!Flags.POTION_BOUNDARY.getEnable()) {
+        if (!Flags.ITEM_BOUNDARY.getEnable()) {
             return null;
         }
-        return dominion.getEnvFlagValue(Flags.POTION_BOUNDARY) ? null : dominion;
+        return BoundaryFlags.allows(dominion, Flags.ITEM_BOUNDARY) ? null : dominion;
     }
 }

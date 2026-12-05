@@ -47,6 +47,9 @@ public class ExplosionProtectionListener implements Listener {
 
     @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
     public void onEntityExplode(EntityExplodeEvent event) {
+        // A projectile stopped on the border explodes outside; its blast must not reach the
+        // claim it tried to enter, regardless of the normal explosion switches.
+        BoundaryExplosionContext.filterBlocks(event.getEntity(), event.blockList());
         String entityType = event.getEntity().getType().name();
         EnvFlag flag = explosionFlag(entityType);
         if (flag == null) return;

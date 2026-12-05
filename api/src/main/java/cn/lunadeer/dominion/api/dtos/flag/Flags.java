@@ -383,22 +383,28 @@ public class Flags {
                         "Whether boats, rafts and minecarts (including TNT minecarts) may cross the dominion border. When disabled the vehicle and its passengers stay outside.",
                         true, true, Material.OAK_BOAT, "minecraft:items/item/oak_boat");
         /**
-         * Controls whether dropped items and projectiles may cross the dominion border.
+         * Controls whether projectiles, potions, evoker fangs, warden sonic booms, guardian
+         * lasers, primed TNT and falling blocks may cross or affect the dominion border.
          * <p>
-         * When disabled the entities are pushed back to their last allowed position and stay
-         * outside; entities that already spawned inside may still leave.
+         * When disabled, projectiles are stopped outside, explosive projectiles detonate
+         * outside without affecting the dominion, and the three special attacks are blocked
+         * inside. Entities that already started inside may still leave.
          */
-        public static final EnvFlag ITEM_BOUNDARY = new EnvFlag("item_boundary", "Item and Projectile Boundary",
-                        "Whether dropped items and projectiles may cross the dominion border. When disabled they are pushed back and stay outside.",
+        public static final EnvFlag ITEM_BOUNDARY = new EnvFlag("item_boundary", "Projectile Boundary",
+                        "Whether projectiles, potions, evoker fangs, warden sonic booms, guardian lasers, primed TNT and falling blocks may cross or affect the dominion border. When disabled they stay outside and their effects do not reach the inside.",
                         true, true, Material.ARROW, "minecraft:items/item/arrow");
+        /** Controls whether dropped item entities and experience orbs may cross the border. */
+        public static final EnvFlag DROP_BOUNDARY = new EnvFlag("drop_boundary", "Dropped Item Boundary",
+                        "Whether dropped item entities and experience orbs may cross the dominion border. When disabled they stay outside.",
+                        true, true, Material.DIAMOND, "minecraft:items/item/diamond");
         /**
-         * Controls whether splash and lingering potions may affect the dominion.
-         * <p>
-         * When disabled, entities inside receive no splash effect, lingering clouds are moved
-         * outward and a potion landing on the border is deleted.
+         * Read-only compatibility alias retained for historical migrations.
+         *
+         * @deprecated potions are governed by {@link #ITEM_BOUNDARY}; configure that flag instead
          */
+        @Deprecated
         public static final EnvFlag POTION_BOUNDARY = new EnvFlag("potion_boundary", "Potion Boundary",
-                        "Whether splash and lingering potions may cross the dominion border or affect entities inside. When disabled the effects are cleared or the cloud is moved outside.",
+                        "Former separate potion boundary switch; now covered by the projectile boundary.",
                         true, true, Material.SPLASH_POTION, "minecraft:items/item/splash_potion");
         /** Controls ice melting. */
         public static final EnvFlag ICE_MELT = new EnvFlag("ice_melt", "Ice Melt", "Whether to allow ice to melt.",
@@ -540,20 +546,35 @@ public class Flags {
         public static final EnvFlag MOB_PROJECTILE = new EnvFlag("mob_projectile", "Mob Projectile",
                         "Whether non-player creatures can launch projectiles in this dominion.",
                         false, true, Material.ARROW, "minecraft:items/item/arrow");
-        /** Controls evoker fangs damaging players and entities. */
+        /**
+         * Read-only compatibility alias retained for historical migrations.
+         *
+         * @deprecated evoker fangs are governed by {@link #ITEM_BOUNDARY}
+         */
+        @Deprecated
         public static final EnvFlag EVOKER_FANGS_DAMAGE = new EnvFlag("evoker_fangs_damage",
                         "Evoker Fangs Damage",
-                        "Whether evoker fangs can damage players and entities in this dominion.",
+                        "Former separate evoker fangs switch; now covered by the projectile boundary.",
                         false, true, Material.EVOKER_SPAWN_EGG, "minecraft:items/item/evoker_spawn_egg");
-        /** Controls the warden sonic boom damaging players and entities. */
+        /**
+         * Read-only compatibility alias retained for historical migrations.
+         *
+         * @deprecated the warden sonic boom is governed by {@link #ITEM_BOUNDARY}
+         */
+        @Deprecated
         public static final EnvFlag WARDEN_SONIC_BOOM_DAMAGE = new EnvFlag("warden_sonic_boom_damage",
                         "Warden Sonic Boom Damage",
-                        "Whether the warden sonic boom can damage players and entities in this dominion.",
+                        "Former separate warden sonic boom switch; now covered by the projectile boundary.",
                         false, true, Material.WARDEN_SPAWN_EGG, "minecraft:items/item/warden_spawn_egg");
-        /** Controls guardian and elder guardian laser damage. */
+        /**
+         * Read-only compatibility alias retained for historical migrations.
+         *
+         * @deprecated guardian lasers are governed by {@link #ITEM_BOUNDARY}
+         */
+        @Deprecated
         public static final EnvFlag GUARDIAN_LASER_DAMAGE = new EnvFlag("guardian_laser_damage",
                         "Guardian Laser Damage",
-                        "Whether guardian and elder guardian laser beams can damage players and entities in this dominion.",
+                        "Former separate guardian laser switch; now covered by the projectile boundary.",
                         false, true, Material.GUARDIAN_SPAWN_EGG, "minecraft:items/item/guardian_spawn_egg");
         /**
          * Read-only compatibility alias retained for historical migrations.
@@ -975,8 +996,8 @@ public class Flags {
         /**
          * Controls using potions: drinking a potion and throwing splash or lingering potions.
          * <p>
-         * The boundary protection switch ({@link #POTION_BOUNDARY}) is separate and only covers
-         * splash and lingering potions, never drinking.
+         * The boundary protection switch ({@link #ITEM_BOUNDARY}) is separate and covers
+         * crossing potions and their effects, never drinking.
          */
         public static final PriFlag POTION = new PriFlag("potion", "Use Potion",
                         "Whether players can drink potions or throw splash and lingering potions.", true, true,
@@ -1039,6 +1060,11 @@ public class Flags {
                 aliases.put(WITHER_SKULL_DAMAGE_ENTITY, WITHER_BREAK_BLOCK);
                 aliases.put(WITHER_SKULL_DAMAGE_ARMOR_STAND, WITHER_BREAK_BLOCK);
                 aliases.put(WITHER_SKULL_DAMAGE_HANGING_ENTITY, WITHER_BREAK_BLOCK);
+                // Potions and the three special attacks are now part of the projectile boundary.
+                aliases.put(POTION_BOUNDARY, ITEM_BOUNDARY);
+                aliases.put(EVOKER_FANGS_DAMAGE, ITEM_BOUNDARY);
+                aliases.put(WARDEN_SONIC_BOOM_DAMAGE, ITEM_BOUNDARY);
+                aliases.put(GUARDIAN_LASER_DAMAGE, ITEM_BOUNDARY);
                 aliases.forEach((legacy, target) -> {
                         if (aliases.containsKey(target)
                                         || (legacy instanceof EnvFlag) != (target instanceof EnvFlag)
