@@ -72,6 +72,14 @@ public class PotionBoundaryProtectionListener implements Listener {
         LAUNCH_ORIGINS.put(potion.getUniqueId(), origin);
     }
 
+    /**
+     * Launch position of a splash potion that has not splashed yet. The projectile barrier
+     * uses it to tell "used inside" from "entered from outside" before relocating the splash.
+     */
+    static @Nullable Location launchOrigin(ThrownPotion potion) {
+        return potion == null ? null : LAUNCH_ORIGINS.get(potion.getUniqueId());
+    }
+
     @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
     public void onPotionSplash(PotionSplashEvent event) {
         ThrownPotion potion = event.getEntity();

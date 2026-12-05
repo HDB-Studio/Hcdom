@@ -3,6 +3,7 @@ package cn.lunadeer.dominion.protection;
 import cn.lunadeer.dominion.api.dtos.flag.Flags;
 import org.bukkit.entity.Arrow;
 import org.bukkit.entity.Cow;
+import org.bukkit.entity.DragonFireball;
 import org.bukkit.entity.EntityType;
 import org.bukkit.entity.ExperienceOrb;
 import org.bukkit.entity.FallingBlock;
@@ -77,7 +78,7 @@ class BoundaryBarrierListenerTest {
     }
 
     @Test
-    void explosiveProjectilesAreDetonatedWhileImpactProjectilesAreRemoved() {
+    void explosiveProjectilesAreDetonatedWhileImpactProjectilesKeepTheirOwnEffect() {
         Fireball fireball = mock(Fireball.class);
         when(fireball.getType()).thenReturn(EntityType.FIREBALL);
         assertTrue(BoundaryBarrierListener.isExplosiveProjectile(fireball));
@@ -89,5 +90,10 @@ class BoundaryBarrierListenerTest {
         Snowball snowball = mock(Snowball.class);
         when(snowball.getType()).thenReturn(EntityType.SNOWBALL);
         assertFalse(BoundaryBarrierListener.isExplosiveProjectile(snowball));
+
+        DragonFireball dragonFireball = mock(DragonFireball.class);
+        when(dragonFireball.getType()).thenReturn(EntityType.DRAGON_FIREBALL);
+        assertFalse(BoundaryBarrierListener.isExplosiveProjectile(dragonFireball),
+                "a dragon fireball must leave its breath cloud instead of a generic explosion");
     }
 }

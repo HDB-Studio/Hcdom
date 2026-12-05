@@ -10,6 +10,7 @@ import cn.lunadeer.dominion.utils.BoundaryGeometry.EntryIntersection;
 import cn.lunadeer.dominion.utils.XLogger;
 import cn.lunadeer.dominion.utils.scheduler.CancellableTask;
 import cn.lunadeer.dominion.utils.scheduler.Scheduler;
+import org.bukkit.Bukkit;
 import org.bukkit.Location;
 import org.bukkit.entity.Entity;
 import org.bukkit.entity.Vehicle;
@@ -37,12 +38,18 @@ import static cn.lunadeer.dominion.utils.Misc.isPaper;
 /**
  * Keeps vehicles outside dominions that deny {@link Flags#VEHICLE_BOUNDARY}.
  * <p>
- * The implementation follows the reference MoonHades addon: a swept footprint entry test
- * (Minkowski-expanded X/Z box with a slab clip), an outside point on the exact entered face,
- * inward velocity components stopped while tangential velocity is kept, and a
- * {@code returningToBoundary} guard so a rejected teleport cannot loop. A stationary recheck
- * every 20 ticks catches flag changes and dismounts. Teleporting the vehicle keeps its
- * passengers mounted.
+ * A swept footprint entry test (Minkowski-expanded X/Z box with a slab clip) finds the first
+ * contact with an outside point on the exact entered face, then a footprint overlap test keeps
+ * a vehicle that is already pressed against the wall contained.
+ * <p>
+ * The wall is soft: only the inward velocity component is replaced by a small outward impulse,
+ * and the vehicle is teleported back only when it penetrates farther than
+ * {@link #TELEPORT_THRESHOLD}. Teleporting every tick used to fight the client's own vehicle
+ * prediction, which made a ridden boat or minecart shake. The entry face is not interpolated
+ * vertically, so a boat on waves or a minecart on a slope keeps its height.
+ * <p>
+ * The spawn/create/load events start tracking, the move event owns containment per tick and a
+ * per-entity task covers servers that do not fire it reliably plus the stationary recheck.
  */
 public class VehicleBoundaryProtectionListener implements Listener {
 
@@ -50,6 +57,18 @@ public class VehicleBoundaryProtectionListener implements Listener {
     private static final int STATIONARY_RECHECK_TICKS = 20;
     private static final double OUTSIDE_EPSILON = 1.0E-4;
     private static final int MAX_TRACKED = 512;
+    /**
+     * Extra distance kept between the vehicle collision box and the claim. It gives the soft
+     * wall room to absorb the push so the vehicle can be held without a teleport every tick.
+     */
+    private static final double SOFT_MARGIN = 0.25;
+    /** A vehicle penetrating farther than this is snapped back to the border. */
+    private static final double TELEPORT_THRESHOLD = 0.25;
+    /** Outward speed applied while a vehicle presses against the border. */
+    private static final double MIN_PUSH = 0.05;
+    private static final double MAX_PUSH = 0.18;
+    /** The move event owns containment for this many ticks after it fires. */
+    private static final long MOVE_EVENT_GRACE_TICKS = 2L;
 
     private final Map<UUID, TrackingState> tracked = new ConcurrentHashMap<>();
 
@@ -72,9 +91,16 @@ public class VehicleBoundaryProtectionListener implements Listener {
         if (state == null || state.returningToBoundary) {
             return;
         }
+        state.lastMoveTick = Bukkit.getCurrentTick();
         DeniedCrossing crossing = firstDeniedCrossing(vehicle, from, to);
+        if (crossing == null) {
+            // Already pressed against the border: the entered-face test returns nothing once
+            // the vehicle centre is inside the padded box, so the footprint overlap must be
+            // checked as well or a pushed vehicle would creep into the claim.
+            crossing = currentDeniedOverlap(vehicle, to);
+        }
         if (crossing != null) {
-            blockEntry(vehicle, state, crossing);
+            blockEntry(vehicle, state, crossing, to);
         }
     }
 
@@ -160,12 +186,20 @@ public class VehicleBoundaryProtectionListener implements Listener {
             state.forceContainmentCheck = true;
             return;
         }
+        // The move event already applies containment for this tick. Correcting here as well
+        // sends a second position packet, which the client renders as a shake.
+        if (Bukkit.getCurrentTick() - state.lastMoveTick < MOVE_EVENT_GRACE_TICKS) {
+            return;
+        }
         boolean moved = Double.compare(state.previous.getX(), current.getX()) != 0
                 || Double.compare(state.previous.getZ(), current.getZ()) != 0;
         DeniedCrossing crossing;
         if (moved) {
             state.stationaryTicks = 0;
             crossing = firstDeniedCrossing(vehicle, state.previous, current);
+            if (crossing == null) {
+                crossing = currentDeniedOverlap(vehicle, current);
+            }
         } else if (state.forceContainmentCheck
                 || ++state.stationaryTicks >= STATIONARY_RECHECK_TICKS) {
             state.stationaryTicks = 0;
@@ -176,7 +210,7 @@ public class VehicleBoundaryProtectionListener implements Listener {
         }
         state.forceContainmentCheck = false;
         if (crossing != null) {
-            blockEntry(vehicle, state, crossing);
+            blockEntry(vehicle, state, crossing, current);
             return;
         }
         state.previous = current;
@@ -210,14 +244,21 @@ public class VehicleBoundaryProtectionListener implements Listener {
             }
             EntryIntersection hit = BoundaryGeometry.firstEntry(
                     dominion.getCuboid(), from, to,
-                    footprint.halfWidth(), footprint.halfDepth(), OUTSIDE_EPSILON);
+                    footprint.halfWidth() + SOFT_MARGIN,
+                    footprint.halfDepth() + SOFT_MARGIN,
+                    OUTSIDE_EPSILON);
             if (hit == null) {
                 continue;
             }
             if (best == null || hit.segmentFraction() < best.fraction()
                     || (hit.segmentFraction() == best.fraction()
                     && area(dominion) < area(best.dominion()))) {
-                best = new DeniedCrossing(dominion, hit.outside(), hit.entryFaces(),
+                // Keep the vehicle's own height: interpolating it along the segment pushes a
+                // boat on waves or a minecart on a slope up and down every tick.
+                Location outside = new Location(to.getWorld(),
+                        hit.outside().getX(), to.getY(), hit.outside().getZ(),
+                        to.getYaw(), to.getPitch());
+                best = new DeniedCrossing(dominion, outside, hit.entryFaces(),
                         hit.segmentFraction());
             }
         }
@@ -225,22 +266,26 @@ public class VehicleBoundaryProtectionListener implements Listener {
     }
 
     /**
-     * Rechecks a vehicle that stopped while its footprint still overlaps a denied claim.
-     * Only used when the vehicle centre is not inside a claim, so internal driving is safe.
+     * Rechecks a vehicle whose footprint overlaps a denied claim. Used both for a vehicle that
+     * is being pushed against the border (the swept entry test no longer fires once the centre
+     * is inside the padded box) and for the periodic recheck of a stationary one.
      */
     private @Nullable DeniedCrossing currentDeniedOverlap(Vehicle vehicle, Location current) {
-        if (CacheManager.instance.getDominion(current) != null) {
-            return null;
-        }
         Footprint footprint = footprintOf(vehicle);
+        double padX = footprint.halfWidth() + SOFT_MARGIN;
+        double padZ = footprint.halfDepth() + SOFT_MARGIN;
         DominionDTO best = null;
         for (DominionDTO dominion : CacheManager.instance.getAllDominions()) {
             if (!sameWorld(dominion, current) || dominion.getCuboid() == null
                     || BoundaryFlags.allows(dominion, Flags.VEHICLE_BOUNDARY)) {
                 continue;
             }
-            if (!overlapsExpanded(dominion.getCuboid(), current,
-                    footprint.halfWidth(), footprint.halfDepth())) {
+            if (!overlapsExpanded(dominion.getCuboid(), current, padX, padZ)) {
+                continue;
+            }
+            if (BoundaryGeometry.containsInclusive(dominion.getCuboid(), current)) {
+                // The centre already is inside this claim: only entry is blocked, and a vehicle
+                // that is genuinely inside a claim must not be ejected from a denying parent.
                 continue;
             }
             if (best == null || area(dominion) < area(best)) {
@@ -251,24 +296,30 @@ public class VehicleBoundaryProtectionListener implements Listener {
             return null;
         }
         Location outside = BoundaryGeometry.pushOutsideHorizontally(current, best.getCuboid(),
-                footprint.halfWidth() + OUTSIDE_EPSILON,
-                footprint.halfDepth() + OUTSIDE_EPSILON, OUTSIDE_EPSILON);
+                padX + OUTSIDE_EPSILON, padZ + OUTSIDE_EPSILON, OUTSIDE_EPSILON);
         return new DeniedCrossing(best, outside, Set.of(), 0.0);
     }
 
-    private void blockEntry(Vehicle vehicle, TrackingState state, DeniedCrossing crossing) {
+    private void blockEntry(Vehicle vehicle, TrackingState state, DeniedCrossing crossing,
+                            Location current) {
         if (!vehicle.isValid() || state.returningToBoundary) {
             return;
         }
-        state.returningToBoundary = true;
-        Set<BoundaryFace> faces = crossing.faces();
-        stopInwardVelocity(vehicle, faces);
         Location outside = crossing.outside();
         if (outside == null || outside.getWorld() == null) {
-            state.returningToBoundary = false;
             state.forceContainmentCheck = true;
             return;
         }
+        Set<BoundaryFace> faces = crossing.faces();
+        double penetration = horizontalDistance(current, outside);
+        applyBoundaryImpulse(vehicle, faces, current, outside, penetration);
+        if (penetration <= TELEPORT_THRESHOLD) {
+            // Soft wall: the impulse alone holds the vehicle. Skipping the teleport keeps the
+            // client from receiving a correction packet every tick, which was the shake.
+            state.previous = current;
+            return;
+        }
+        state.returningToBoundary = true;
         if (isPaper()) {
             vehicle.teleportAsync(outside).whenComplete((success, failure) ->
                     Scheduler.runEntityTask(
@@ -283,7 +334,7 @@ public class VehicleBoundaryProtectionListener implements Listener {
                               Boolean success, Throwable failure) {
         if (vehicle.isValid()) {
             if (failure == null && Boolean.TRUE.equals(success)) {
-                stopInwardVelocity(vehicle, faces);
+                cancelInwardVelocity(vehicle, faces);
                 state.previous = vehicle.getLocation();
             }
             state.forceContainmentCheck = failure != null || !Boolean.TRUE.equals(success);
@@ -291,21 +342,63 @@ public class VehicleBoundaryProtectionListener implements Listener {
         state.returningToBoundary = false;
     }
 
-    private void stopInwardVelocity(Vehicle vehicle, Set<BoundaryFace> entryFaces) {
+    /**
+     * Stops the velocity component that points into the claim and replaces it with a small
+     * outward impulse. The tangential component is kept so the vehicle can still slide along
+     * the wall instead of being pinned in place.
+     */
+    private static void applyBoundaryImpulse(Vehicle vehicle, Set<BoundaryFace> entryFaces,
+                                             Location current, Location outside,
+                                             double penetration) {
         Vector velocity = vehicle.getVelocity();
-        boolean stopX = entryFaces.isEmpty()
-                || entryFaces.contains(BoundaryFace.MIN_X)
-                || entryFaces.contains(BoundaryFace.MAX_X);
-        boolean stopZ = entryFaces.isEmpty()
-                || entryFaces.contains(BoundaryFace.MIN_Z)
-                || entryFaces.contains(BoundaryFace.MAX_Z);
+        double dx = outside.getX() - current.getX();
+        double dz = outside.getZ() - current.getZ();
+        boolean stopX;
+        boolean stopZ;
+        if (entryFaces.isEmpty()) {
+            // Stationary overlap: push back along the axis of the ejection point.
+            boolean alongX = Math.abs(dx) >= Math.abs(dz);
+            stopX = alongX;
+            stopZ = !alongX;
+        } else {
+            stopX = entryFaces.contains(BoundaryFace.MIN_X)
+                    || entryFaces.contains(BoundaryFace.MAX_X);
+            stopZ = entryFaces.contains(BoundaryFace.MIN_Z)
+                    || entryFaces.contains(BoundaryFace.MAX_Z);
+        }
+        // At the contact point the inward component is simply cancelled (no kick back); the
+        // outward impulse only grows once the vehicle has actually penetrated the soft wall.
+        double push = penetration <= 1.0E-3
+                ? 0.0D
+                : Math.min(MAX_PUSH, MIN_PUSH + penetration * 0.5);
         if (stopX) {
-            velocity.setX(0.0D);
+            velocity.setX(Math.signum(dx) * push);
         }
         if (stopZ) {
+            velocity.setZ(Math.signum(dz) * push);
+        }
+        vehicle.setVelocity(velocity);
+    }
+
+    private static void cancelInwardVelocity(Vehicle vehicle, Set<BoundaryFace> entryFaces) {
+        Vector velocity = vehicle.getVelocity();
+        if (entryFaces.isEmpty()
+                || entryFaces.contains(BoundaryFace.MIN_X)
+                || entryFaces.contains(BoundaryFace.MAX_X)) {
+            velocity.setX(0.0D);
+        }
+        if (entryFaces.isEmpty()
+                || entryFaces.contains(BoundaryFace.MIN_Z)
+                || entryFaces.contains(BoundaryFace.MAX_Z)) {
             velocity.setZ(0.0D);
         }
         vehicle.setVelocity(velocity);
+    }
+
+    private static double horizontalDistance(Location first, Location second) {
+        double dx = first.getX() - second.getX();
+        double dz = first.getZ() - second.getZ();
+        return Math.sqrt(dx * dx + dz * dz);
     }
 
     private static Footprint footprintOf(Vehicle vehicle) {
@@ -354,6 +447,7 @@ public class VehicleBoundaryProtectionListener implements Listener {
         private boolean returningToBoundary;
         private boolean forceContainmentCheck = true;
         private int stationaryTicks;
+        private long lastMoveTick = -1000L;
         private CancellableTask task;
 
         private TrackingState(Location previous) {

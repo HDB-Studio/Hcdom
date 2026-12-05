@@ -9,7 +9,9 @@ import cn.lunadeer.dominion.utils.XLogger;
 import cn.lunadeer.dominion.utils.scheduler.CancellableTask;
 import cn.lunadeer.dominion.utils.scheduler.Scheduler;
 import org.bukkit.Location;
+import org.bukkit.Particle;
 import org.bukkit.World;
+import org.bukkit.entity.AreaEffectCloud;
 import org.bukkit.entity.DragonFireball;
 import org.bukkit.entity.Entity;
 import org.bukkit.entity.EvokerFangs;
@@ -35,6 +37,9 @@ import org.bukkit.event.entity.ItemSpawnEvent;
 import org.bukkit.event.entity.ProjectileHitEvent;
 import org.bukkit.event.entity.ProjectileLaunchEvent;
 import org.bukkit.plugin.java.JavaPlugin;
+import org.bukkit.potion.PotionEffect;
+import org.bukkit.potion.PotionEffectType;
+import org.bukkit.projectiles.ProjectileSource;
 import org.bukkit.util.Vector;
 import org.jetbrains.annotations.Nullable;
 
@@ -218,10 +223,12 @@ public class BoundaryBarrierListener implements Listener {
         };
     }
 
-    /** Projectiles that create an explosion on impact instead of simply disappearing. */
+    /** Projectiles whose border impact must be an explosion, not a vapour trail. */
     static boolean isExplosiveProjectile(Projectile projectile) {
-        if (projectile instanceof DragonFireball) {
-            return false; // it creates a lingering cloud, not an explosion
+        if (isWindCharge(projectile) || projectile instanceof DragonFireball) {
+            // A wind charge bursts and a dragon fireball leaves a breath cloud; neither is a
+            // plain explosion, so both are handled by their own native effect.
+            return false;
         }
         return projectile instanceof Fireball || projectile instanceof Firework;
     }
@@ -233,30 +240,24 @@ public class BoundaryBarrierListener implements Listener {
     }
 
     /**
-     * Detonates the projectile just outside the denied claim. The following explosion events
-     * are correlated by {@link BoundaryExplosionContext}, so blocks, entities and knockback
-     * inside the claim are excluded from the blast.
+     * Applies the projectile's own impact just outside the denied claim. Every type keeps the
+     * effect the game would have produced had the wall been a real block:
+     * <ul>
+     *   <li>wind charge: native wind burst ({@code explode()});</li>
+     *   <li>dragon fireball: native dragon's breath cloud;</li>
+     *   <li>firework rocket: native detonation;</li>
+     *   <li>fireball family: explosion with the projectile's own power and fire flag;</li>
+     *   <li>everything else (splash potion, experience bottle, ender pearl, snowball, ...):
+     *   dropped on the border and left to the game to resolve, which keeps their real effect.</li>
+     * </ul>
+     * The follow-up events are correlated by {@link BoundaryExplosionContext}, so blocks,
+     * entities and knockback inside the claim are excluded from the blast.
      */
-    private static void detonateOutside(Projectile projectile, Location outside, DominionDTO denied) {
+    private static void applyImpactOutside(Projectile projectile, Location outside,
+                                           DominionDTO denied) {
         BoundaryExplosionContext.remember(projectile, denied);
-        if (projectile instanceof Firework firework) {
-            Runnable detonate = () -> {
-                if (firework.isValid()) {
-                    firework.detonate();
-                }
-            };
-            if (isPaper()) {
-                firework.teleportAsync(outside).thenAccept(success -> {
-                    if (Boolean.TRUE.equals(success)) {
-                        Scheduler.runEntityTask(detonate, firework);
-                    } else {
-                        firework.remove();
-                    }
-                });
-            } else {
-                firework.teleport(outside);
-                detonate.run();
-            }
+        if (isWindCharge(projectile)) {
+            explodeWindChargeOutside(projectile, outside);
             return;
         }
         World world = outside.getWorld();
@@ -264,15 +265,137 @@ public class BoundaryBarrierListener implements Listener {
             projectile.remove();
             return;
         }
-        boolean windCharge = isWindCharge(projectile);
-        float power = projectile instanceof Explosive explosive ? explosive.getYield() : 1.0f;
-        boolean fire = projectile instanceof Explosive explosive && explosive.isIncendiary();
-        boolean breakBlocks = !windCharge;
-        if (windCharge) {
-            power = 1.2f;
+        if (projectile instanceof Firework firework) {
+            detonateFireworkOutside(firework, outside);
+            return;
         }
-        world.createExplosion(projectile, outside, power, fire, breakBlocks);
+        if (projectile instanceof DragonFireball) {
+            spawnDragonBreathCloud(world, outside, projectile);
+            return;
+        }
+        if (isExplosiveProjectile(projectile) && projectile instanceof Explosive explosive) {
+            world.createExplosion(projectile, outside, explosive.getYield(),
+                    explosive.isIncendiary(), true);
+            projectile.remove();
+            return;
+        }
+        dropOutside(projectile, outside);
+    }
+
+    /** Native wind burst at the wall; {@code explode()} is resolved reflectively. */
+    private static void explodeWindChargeOutside(Projectile projectile, Location outside) {
+        Runnable explode = () -> explodeWindCharge(projectile);
+        if (teleportNow(projectile, outside)) {
+            explode.run();
+            return;
+        }
+        if (isPaper()) {
+            projectile.teleportAsync(outside).whenComplete((success, failure) -> {
+                // Whether the move succeeded or not the burst must happen; the remembered
+                // context keeps the claim itself free of the knockback. A charge that already
+                // burst during the asynchronous move is no longer valid and is skipped.
+                if (projectile.isValid()) {
+                    Scheduler.runEntityTask(explode, projectile);
+                }
+            });
+            return;
+        }
+        projectile.teleport(outside);
+        explode.run();
+    }
+
+    private static void explodeWindCharge(Projectile projectile) {
+        if (!projectile.isValid()) {
+            return;
+        }
+        try {
+            Class<?> windCharge = Class.forName("org.bukkit.entity.AbstractWindCharge");
+            if (windCharge.isInstance(projectile)) {
+                windCharge.getMethod("explode").invoke(projectile);
+                return;
+            }
+        } catch (ReflectiveOperationException ignored) {
+            // Older servers have no wind charge at all; fall through to a best-effort burst.
+        }
+        World world = projectile.getWorld();
+        world.createExplosion(projectile, projectile.getLocation(), 1.2f, false, false);
         projectile.remove();
+    }
+
+    /** Native dragon fireball effect: a lingering dragon's breath cloud on the wall. */
+    private static void spawnDragonBreathCloud(World world, Location outside,
+                                               Projectile projectile) {
+        AreaEffectCloud cloud = world.spawn(outside, AreaEffectCloud.class);
+        cloud.setParticle(Particle.DRAGON_BREATH);
+        cloud.setRadius(3.0f);
+        cloud.setDuration(600);
+        cloud.setRadiusPerTick((7.0f - cloud.getRadius()) / (float) cloud.getDuration());
+        PotionEffectType harm = PotionEffectType.getByName("instant_damage");
+        if (harm == null) {
+            harm = PotionEffectType.getByName("harm");
+        }
+        if (harm != null) {
+            cloud.addCustomEffect(new PotionEffect(harm, 1, 1), true);
+        }
+        ProjectileSource source = projectile.getShooter();
+        if (source != null) {
+            cloud.setSource(source);
+        }
+        projectile.remove();
+    }
+
+    private static void detonateFireworkOutside(Firework firework, Location outside) {
+        Runnable detonate = () -> {
+            if (firework.isValid()) {
+                firework.detonate();
+            }
+        };
+        if (isPaper()) {
+            firework.teleportAsync(outside).thenAccept(success -> {
+                if (Boolean.TRUE.equals(success)) {
+                    Scheduler.runEntityTask(detonate, firework);
+                } else {
+                    firework.remove();
+                }
+            });
+        } else {
+            firework.teleport(outside);
+            detonate.run();
+        }
+    }
+
+    /**
+     * Drops an impact projectile on the border with its horizontal motion stopped. The game
+     * then resolves the collision just outside the claim, so a splash potion splashes, an
+     * experience bottle breaks, an ender pearl lands and a snowball shatters as usual.
+     */
+    private static void dropOutside(Projectile projectile, Location outside) {
+        Vector velocity = projectile.getVelocity();
+        velocity.setX(0.0D);
+        velocity.setZ(0.0D);
+        if (teleportNow(projectile, outside)) {
+            projectile.setVelocity(velocity);
+            return;
+        }
+        if (isPaper()) {
+            projectile.teleportAsync(outside).whenComplete((success, failure) -> {
+                if (Boolean.TRUE.equals(success) && projectile.isValid()) {
+                    Scheduler.runEntityTask(() -> projectile.setVelocity(velocity), projectile);
+                }
+            });
+            return;
+        }
+        projectile.teleport(outside);
+        projectile.setVelocity(velocity);
+    }
+
+    /** Synchronous teleport, rejected by Folia when the destination belongs to another region. */
+    private static boolean teleportNow(Entity entity, Location destination) {
+        try {
+            return entity.teleport(destination);
+        } catch (RuntimeException ignored) {
+            return false;
+        }
     }
 
     private void track(Entity entity, int periodTicks, int maxTicks) {
@@ -321,15 +444,24 @@ public class BoundaryBarrierListener implements Listener {
                 clamped = BoundaryGeometry.pushOutsideHorizontally(
                         current, crossing.getCuboid(), 0, 0, CLAMP_MARGIN);
             }
-            if (entity instanceof Projectile projectile && isExplosiveProjectile(projectile)) {
-                detonateOutside(projectile, clamped, crossing);
-                stopTracking(id, handle[0]);
-                return;
-            }
-            if (entity instanceof Projectile projectile && !leavesEntityBehind(projectile)) {
-                // Snowballs, eggs and similar impact projectiles vanish; a velocity-zeroed
-                // one would hang in the air at the border, so remove it.
-                projectile.remove();
+            if (entity instanceof Projectile projectile) {
+                if (leavesEntityBehind(projectile)) {
+                    // Arrows, spectral arrows and tridents stay in the world: park them on the
+                    // border instead of deleting them.
+                    if (isPaper()) {
+                        projectile.teleportAsync(clamped);
+                    } else {
+                        projectile.teleport(clamped);
+                    }
+                    projectile.setVelocity(new Vector(0, 0, 0));
+                    lastAllowed.put(id, clamped);
+                    return;
+                }
+                // Every other projectile keeps its own impact effect. A generic explosion or a
+                // silent removal used to replace splash potions, experience bottles, ender
+                // pearls, snowballs and wind charges with someone else's result.
+                applyImpactOutside(projectile, clamped, crossing);
+                lastAllowed.put(id, clamped);
                 stopTracking(id, handle[0]);
                 return;
             }
@@ -337,9 +469,6 @@ public class BoundaryBarrierListener implements Listener {
                 entity.teleportAsync(clamped);
             } else {
                 entity.teleport(clamped);
-            }
-            if (entity instanceof Projectile projectile) {
-                projectile.setVelocity(new Vector(0, 0, 0));
             }
             lastAllowed.put(id, clamped);
         }, entity, 1, periodTicks);
@@ -436,9 +565,21 @@ public class BoundaryBarrierListener implements Listener {
     }
 
     /**
-     * Cancels a projectile impact inside a claim it reached from outside, before the impact
-     * effect (ignition, block change, ...) is applied. Explosive projectiles detonate just
-     * outside instead of disappearing. Thrown potions keep their own effect listener.
+     * Relocates a projectile that hit something inside a claim it reached from outside, so the
+     * game itself applies the real impact at the border.
+     * <p>
+     * The projectile is moved synchronously and the event is left uncancelled, because the
+     * server hashes the impact position from the entity after this event: fireballs explode at
+     * their own position, a splash potion breaks at its own block position, an experience
+     * bottle drops its orbs there and an ender pearl teleports its owner there. Cancelling is
+     * not enough (a cancelled block hit is still executed by fireballs, wind charges and
+     * potions), so it is only used when the projectile cannot be moved on Folia and the hit was
+     * on an entity, which cancellation does stop.
+     * <p>
+     * Potions are included: relocating a splash potion before the splash event makes the server
+     * compute its particles and distance-scaled intensities at the wall.
+     * {@link PotionBoundaryProtectionListener} still zeroes the intensity of every target inside
+     * a denying claim.
      */
     @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
     public void onProjectileHit(ProjectileHitEvent event) {
@@ -446,30 +587,47 @@ public class BoundaryBarrierListener implements Listener {
             return;
         }
         Projectile projectile = event.getEntity();
-        if (projectile instanceof ThrownPotion) {
-            return;
-        }
         Location hit = hitLocation(event, projectile);
         DominionDTO denied = deniedBoundaryDominion(hit, Flags.ITEM_BOUNDARY);
         if (denied == null || !originatedOutside(projectile, denied)) {
             return;
         }
-        event.setCancelled(true);
-        if (isExplosiveProjectile(projectile)) {
-            Location previous = lastAllowed.get(projectile.getUniqueId());
-            if (previous == null) {
-                previous = projectile.getLocation();
-            }
-            Location outside = BoundaryGeometry.clampBeforeEntry(
-                    previous, hit, denied.getCuboid(), CLAMP_MARGIN);
-            if (outside == null) {
-                outside = BoundaryGeometry.pushOutsideHorizontally(
-                        hit, denied.getCuboid(), 0, 0, CLAMP_MARGIN);
-            }
-            detonateOutside(projectile, outside, denied);
+        Location outside = outsideOf(projectile, hit, denied);
+        BoundaryExplosionContext.remember(projectile, denied);
+        if (leavesEntityBehind(projectile)) {
+            // Arrows, spectral arrows and tridents stay in the world: park them on the border.
+            event.setCancelled(true);
+            dropOutside(projectile, outside);
+            lastAllowed.put(projectile.getUniqueId(), outside);
             return;
         }
-        projectile.remove();
+        if (teleportNow(projectile, outside)) {
+            lastAllowed.put(projectile.getUniqueId(), outside);
+            return;
+        }
+        // A synchronous teleport is rejected by Folia when the border is also a region border.
+        // Only an entity hit can be replaced by a replayed impact; a block hit keeps running at
+        // its original position and the remembered context clips the claim from the blast.
+        if (event.getHitEntity() != null) {
+            event.setCancelled(true);
+            applyImpactOutside(projectile, outside, denied);
+        }
+        lastAllowed.put(projectile.getUniqueId(), outside);
+    }
+
+    /** The border point just outside the entered face, closest to the hit position. */
+    private Location outsideOf(Projectile projectile, Location hit, DominionDTO denied) {
+        Location previous = lastAllowed.get(projectile.getUniqueId());
+        if (previous == null) {
+            previous = projectile.getLocation();
+        }
+        Location outside = BoundaryGeometry.clampBeforeEntry(
+                previous, hit, denied.getCuboid(), CLAMP_MARGIN);
+        if (outside == null) {
+            outside = BoundaryGeometry.pushOutsideHorizontally(
+                    hit, denied.getCuboid(), 0, 0, CLAMP_MARGIN);
+        }
+        return outside;
     }
 
     private static Location hitLocation(ProjectileHitEvent event, Projectile projectile) {
@@ -497,9 +655,15 @@ public class BoundaryBarrierListener implements Listener {
     /**
      * Returns whether the tracked entity last stood outside the given dominion. Untracked
      * entities are never cancelled, so a reload cannot break normal use inside a claim.
+     * <p>
+     * Thrown potions are not position-tracked (their own listener owns the splash), so their
+     * launch origin decides whether the potion was used inside the claim or entered it.
      */
     private boolean originatedOutside(Entity entity, DominionDTO dominion) {
         Location last = lastAllowed.get(entity.getUniqueId());
+        if (last == null && entity instanceof ThrownPotion potion) {
+            last = PotionBoundaryProtectionListener.launchOrigin(potion);
+        }
         if (last == null || last.getWorld() == null) {
             return false;
         }
