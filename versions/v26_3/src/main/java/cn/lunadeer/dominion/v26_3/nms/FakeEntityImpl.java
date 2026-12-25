@@ -1,4 +1,4 @@
-package cn.lunadeer.dominion.v26_2.nms;
+package cn.lunadeer.dominion.v26_3.nms;
 
 import cn.lunadeer.dominion.nms.FakeEntity;
 import net.minecraft.network.protocol.Packet;
@@ -24,9 +24,9 @@ import org.joml.Vector3f;
 import java.util.*;
 
 /**
- * Fake entity implementation for Minecraft 26.2.
+ * Fake entity implementation for Minecraft 26.3.
  * <p>
- * Minecraft 26.2 moved built-in entity constants from EntityType to EntityTypes.
+ * Modern Minecraft moved built-in entity constants from EntityType to EntityTypes.
  */
 @SuppressWarnings("unchecked")
 public class FakeEntityImpl implements FakeEntity {

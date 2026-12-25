@@ -26,7 +26,7 @@ $files = @(
     'api/pom.xml',
     'core/pom.xml',
     'stubs/pom.xml',
-    'versions/v26_2/pom.xml',
+    'versions/v26_3/pom.xml',
     'plugin/pom.xml',
     'build.gradle.kts',
     'api/build.gradle.kts',

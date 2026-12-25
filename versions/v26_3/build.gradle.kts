@@ -17,8 +17,8 @@ tasks.withType<JavaCompile>().configureEach {
 dependencies {
     compileOnly(project(":api"))
     compileOnly(project(":core"))
-    compileOnly("io.papermc.paper:paper-api:26.2.build.+")
-    paperweight.paperDevBundle("26.2.build.+")
+    compileOnly("io.papermc.paper:paper-api:26.3.build.+")
+    paperweight.paperDevBundle("26.3.build.+")
 }
 
 // MC 26 dev bundles ship Mojang-mapped — no reobfuscation needed

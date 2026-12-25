@@ -7,7 +7,7 @@
     <parent>
         <groupId>cn.lunadeer</groupId>
         <artifactId>hcdom-parent</artifactId>
-        <version>1.0.102</version>
+        <version>1.0.103</version>
         <relativePath>../pom.xml</relativePath>
     </parent>
 
@@ -22,7 +22,7 @@
         </dependency>
         <dependency>
             <groupId>cn.lunadeer</groupId>
-            <artifactId>v26_2</artifactId>
+            <artifactId>v26_3</artifactId>
             <version>${project.version}</version>
         </dependency>
 
@@ -84,7 +84,7 @@
     </dependencies>
 
     <build>
-        <finalName>hcdom-${mc.server.v26_2}-${project.version}</finalName>
+        <finalName>hcdom-${mc.server.v26_3}-${project.version}</finalName>
         <resources>
             <resource>
                 <directory>${project.basedir}/../languages</directory>

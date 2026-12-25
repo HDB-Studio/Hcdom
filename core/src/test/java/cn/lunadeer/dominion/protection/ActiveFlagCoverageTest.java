@@ -129,7 +129,7 @@ class ActiveFlagCoverageTest {
     private static String readMainSources() throws Exception {
         StringBuilder builder = new StringBuilder();
         for (Path root : List.of(Path.of("src/main/java"),
-                Path.of("../versions/v26_2/src/main/java"))) {
+                Path.of("../versions/v26_3/src/main/java"))) {
             if (!Files.isDirectory(root)) continue;
             try (Stream<Path> files = Files.walk(root)) {
                 files.filter(path -> path.toString().endsWith(".java"))

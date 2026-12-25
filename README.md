@@ -6,7 +6,7 @@ Private territory protection plugin for high-version Minecraft servers.
 
 [![CI](https://github.com/HDB-Studio/Hcdom/actions/workflows/ci.yml/badge.svg)](https://github.com/HDB-Studio/Hcdom/actions/workflows/ci.yml)
 [![Java](https://img.shields.io/badge/Java-21%2B-blue)](https://adoptium.net/)
-[![Minecraft](https://img.shields.io/badge/Minecraft-26.2-green)](https://papermc.io/)
+[![Minecraft](https://img.shields.io/badge/Minecraft-26.3-green)](https://papermc.io/)
 [![License](https://img.shields.io/badge/License-MIT-yellow)](LICENSE)
 
 </div>
@@ -14,7 +14,7 @@ Private territory protection plugin for high-version Minecraft servers.
 ## 项目简介
 
 Hcdom 是一个面向高版本 Minecraft 服务端的领地保护插件，基于 Dominion 架构维护，支持
-Paper / Folia 26.2。插件提供领地创建与保护、环境权限、玩家权限、成员与权限组管理、
+Paper / Folia 26.3。插件提供领地创建与保护、环境权限、玩家权限、成员与权限组管理、
 权限模板、多语言、以及多数据库支持。
 
 权限设置模块采用结构化的 `permissions.yml` 配置框架：所有权限分类、分组、开关、
@@ -36,10 +36,10 @@ Paper / Folia 26.2。插件提供领地创建与保护、环境权限、玩家�
 
 | 用途 | 要求 |
 | --- | --- |
-| 服务端 | Paper / Folia 26.2 |
+| 服务端 | Paper / Folia 26.3 |
 | 插件运行 | Java 21+ |
 | `api` / `stubs` / `core` 构建 | JDK 21，Maven 3.9+ 或 Gradle 9.1+ |
-| `versions/v26_2` 构建 | JDK 25 与 Minecraft 26.2 NMS 开发包 |
+| `versions/v26_3` 构建 | JDK 25 与 Minecraft 26.3 NMS 开发包 |
 
 ## 构建
 
@@ -56,7 +56,7 @@ mvn -B -pl api,stubs,core,plugin -am -DskipTests package
 完整插件输出：
 
 ```text
-plugin/target/hcdom-26.2-<version>.jar
+plugin/target/hcdom-26.3-<version>.jar
 ```
 
 ### Gradle
@@ -65,11 +65,11 @@ plugin/target/hcdom-26.2-<version>.jar
 ./gradlew shadowJar
 ```
 
-输出位于 `build/libs/`。`versions/v26_2` 使用 Paperweight 开发包，首次构建需要联网下载。
+输出位于 `build/libs/`。`versions/v26_3` 使用 Paperweight 开发包，首次构建需要联网下载。
 
 ## 安装与使用
 
-1. 将 `hcdom-26.2-<version>.jar` 放入服务端 `plugins/` 目录。
+1. 将 `hcdom-26.3-<version>.jar` 放入服务端 `plugins/` 目录。
 2. 启动或重启服务器。
 3. 编辑 `plugins/hcdom/config.yml` 配置数据库、语言等基础选项。
 4. 使用 `/hcdom` 打开服务器菜单，进入领地管理面板。
@@ -104,7 +104,7 @@ Hcdom/
 ├── api/                  # 对外 API 模块
 ├── core/                 # 插件核心实现
 ├── stubs/                # 编译期依赖桩
-├── versions/v26_2/       # Minecraft 26.2 NMS 实现
+├── versions/v26_3/       # Minecraft 26.3 NMS 实现
 ├── plugin/               # 最终插件打包模块
 ├── languages/            # 多语言与箱子 UI 配置
 ├── docs/                 # 项目文档
@@ -127,7 +127,7 @@ Hcdom/
 2. **Build and test core modules**：使用 JDK 21 编译 `api`、`stubs`、`core`，执行单元测试并打包可复用模块。
 3. **Build full plugin artifact**：在 `push` 到 `master` 或手动触发时，使用 JDK 25 + Gradle
    `shadowJar -PBuildFull=true` 构建**完整版**插件，并上传 `hcdom-plugin-full` artifact
-   （`hcdom-26.2-<version>.jar`）。该 JAR 已包含全部运行时依赖与 `v26_2` NMS 实现，可直接部署。
+   （`hcdom-26.3-<version>.jar`）。该 JAR 已包含全部运行时依赖与 `v26_3` NMS 实现，可直接部署。
 
 PR 只执行前两项检查；完整版产物在合并到 `master` 或手动运行工作流后生成。
 

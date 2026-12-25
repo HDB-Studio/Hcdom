@@ -158,11 +158,11 @@ class VersionFlagMappingTest {
     }
 
     @Test
-    void sulfurCubeExplosionHandlingIsConfinedToV26_2Listeners() throws Exception {
+    void sulfurCubeExplosionHandlingIsConfinedToV26_3Listeners() throws Exception {
         Path baseRoot = VERSIONS_ROOT.resolve(
                 "v1_20_1/src/main/java/cn/lunadeer/dominion/v1_20_1/events/environment/Explosions");
         Path modernRoot = VERSIONS_ROOT.resolve(
-                "v26_2/src/main/java/cn/lunadeer/dominion/v26_2/events/environment/Explosions");
+                "v26_3/src/main/java/cn/lunadeer/dominion/v26_3/events/environment/Explosions");
         assumeTrue(Files.isDirectory(baseRoot), "legacy v1_20_1 module is not present");
 
         assertFalse(Files.readString(baseRoot.resolve("CreeperExplode.java")).contains("SulfurCube"));

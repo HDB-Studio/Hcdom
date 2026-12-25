@@ -1,4 +1,4 @@
-package cn.lunadeer.dominion.v26_2.nms;
+package cn.lunadeer.dominion.v26_3.nms;
 
 import cn.lunadeer.dominion.nms.EntityIdAllocator;
 import cn.lunadeer.dominion.nms.FakeEntity;
@@ -9,7 +9,7 @@ import org.bukkit.block.data.BlockData;
 import org.bukkit.inventory.ItemStack;
 
 /**
- * Fake entity factory implementation for Minecraft 26.2.
+ * Fake entity factory implementation for Minecraft 26.3.
  */
 public class FakeEntityFactoryImpl implements FakeEntityFactory {
 

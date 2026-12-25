@@ -23,7 +23,7 @@ libraries += "net.kyori:adventure-text-minimessage:4.22.0"
 
 group = "cn.lunadeer"
 // Single source of truth: keep this in sync with the Maven parent <version>.
-version = "1.0.102"
+version = "1.0.103"
 
 java {
     toolchain.languageVersion.set(JavaLanguageVersion.of(17))
@@ -88,16 +88,16 @@ allprojects {
         archiveVersion.set(project.version.toString())
         dependsOn(tasks.withType<ProcessResources>())
         mergeServiceFiles()
-        // Match the Maven plugin artifact name: hcdom-26.2-<version>.jar.
+        // Match the Maven plugin artifact name: hcdom-26.3-<version>.jar.
         // Lite builds add a -lite suffix; full builds have no suffix.
-        archiveFileName.set("${project.name}-26.2-${project.version}${if (buildFull) "" else "-lite"}.jar")
+        archiveFileName.set("${project.name}-26.3-${project.version}${if (buildFull) "" else "-lite"}.jar")
     }
 }
 
 dependencies {
     implementation(project(":core"))
     // Minecraft 26.x no longer supports Spigot runtime mappings.
-    implementation(project(path = ":versions:v26_2", configuration = "shadowRuntimeElements"))
+    implementation(project(path = ":versions:v26_3", configuration = "shadowRuntimeElements"))
 }
 
 // Reobfuscate all subproject JARs that have paperweight reobfJar task

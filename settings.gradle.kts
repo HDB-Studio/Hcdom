@@ -7,5 +7,5 @@ rootProject.name = "hcdom"
 include(
     "api",
     "core",
-    "versions:v26_2"
+    "versions:v26_3"
 )

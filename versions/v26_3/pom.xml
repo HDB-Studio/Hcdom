@@ -7,12 +7,12 @@
     <parent>
         <groupId>cn.lunadeer</groupId>
         <artifactId>hcdom-parent</artifactId>
-        <version>1.0.102</version>
+        <version>1.0.103</version>
         <relativePath>../../pom.xml</relativePath>
     </parent>
 
-    <artifactId>v26_2</artifactId>
-    <name>hcdom-v26_2</name>
+    <artifactId>v26_3</artifactId>
+    <name>hcdom-v26_3</name>
 
     <properties>
         <maven.compiler.release>25</maven.compiler.release>
@@ -34,13 +34,13 @@
         <dependency>
             <groupId>io.papermc.paper</groupId>
             <artifactId>paper-api</artifactId>
-            <version>${paper.api.v26_2}</version>
+            <version>${paper.api.v26_3}</version>
             <scope>provided</scope>
         </dependency>
         <dependency>
             <groupId>cn.lunadeer.dominion</groupId>
             <artifactId>mc-server</artifactId>
-            <version>${mc.server.v26_2}</version>
+            <version>${mc.server.v26_3}</version>
             <scope>provided</scope>
         </dependency>
 
