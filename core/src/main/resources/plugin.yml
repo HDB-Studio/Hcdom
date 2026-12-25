@@ -15,6 +15,10 @@ commands:
   hcdom:
     description: hcdom plugin command
     usage: /hcdom <cmd>
+    # Keep the command names old Dominion users and add-ons expect.
+    aliases:
+      - dom
+      - dominion
 permissions:
   hcdom.admin:
     description: Administrator permissions for hcdom plugin
